@@ -2444,6 +2444,2048 @@ window.ZMW={
     cam:[Math.round(camera.position.x),Math.round(camera.position.y),Math.round(camera.position.z)]}),
 };
 
+
+/* ============================================================
+   PROJECT NEXUS — PHASE 2: RPG FOUNDATION
+   (progression, currency, NPCs, quests, shop, backpack,
+    save slots, settings, day/night) — merged 2026-12-01
+   ============================================================ */
+// ============================================================
+// Zombie Magic World — Nexus Content Data
+// content-data.js
+// ------------------------------------------------------------
+// Plain top-level consts (no imports / exports, no IIFE).
+// Paste this whole file into the game (or load it before the
+// main game script) and read the NXD_* globals.
+//
+// Contents:
+//   NXD_NPCS      - village NPCs (quest / info / trader)
+//   NXD_QUESTS    - main, side, exploration, elimination,
+//                   collection and special quests
+//   NXD_SHOP      - trader shop stock (weapons, heal, mana,
+//                   ammo, armor)
+//   NXD_ITEMS     - inventory item definitions
+//   NXD_LOCATIONS - discoverable locations (exploration XP)
+//
+// Notes for integration:
+// - Map is 500x500, plaza at (0,0), player spawns at (-2,55).
+// - NPC spots are all on the plaza / road edges — no house
+//   interiors, no colliders.
+// - Weapon indices match the existing weapons list (0..16):
+//   0 Magic, 1 P92, 2 Revolver, 3 Desert Eagle, 4 Micro Uzi,
+//   5 Vector, 6 Thompson, 7 M416, 8 AKM, 9 SCAR-L, 10 S686,
+//   11 S12K, 12 Kar98, 13 AWM, 14 Magic Blaster,
+//   15 Lightning Rod, 16 Frost Gun.
+// - Currency is "coins" (কয়েন). Rewards give xp + coins for
+//   the XP / level system.
+// ============================================================
+
+// ------------------------------------------------------------
+// 1) NPCS — at least 5, spread around plaza & roads
+// ------------------------------------------------------------
+const NXD_NPCS = [
+  {
+    id: 'npc_elder_rahim',
+    name: 'বুড়ো রহিম চাচা (Elder Rahim)',
+    role: 'quest',
+    x: 4, z: 6,
+    shirt: 0x8a5a2b,
+    skin: 0xc68642,
+    pants: 0x4a4a52,
+    hatColor: 0xf2f2f2,
+    greeting: [
+      'আসসালামু আলাইকুম বাবা, গ্রামটা আর আগের মতো নেই।',
+      'জম্বিরা প্রতি রাতে প্লাজায় আসে, সাবধানে থেকো।',
+      'তুমি সাহায্য করলে গ্রামটা আবার বাঁচবে।'
+    ],
+    info: [
+      'প্লাজাই গ্রামের সবচেয়ে নিরাপদ জায়গা।',
+      'রাতে জম্বি বেশি আসে, দিনে প্রস্তুতি নাও।'
+    ],
+    quests: ['q_main_first_blood', 'q_main_wave_guard']
+  },
+  {
+    id: 'npc_trader_karim',
+    name: 'করিমের দোকান (Karim Shop)',
+    role: 'trader',
+    x: -6, z: 3,
+    shirt: 0x1f7a4d,
+    skin: 0x8d5524,
+    pants: 0x2b2b3a,
+    hatColor: 0xd9a441,
+    greeting: [
+      'আসো আসো! অস্ত্র, ওষুধ — সব পাবা আমার দোকানে।',
+      'কয়েন থাকলে ভালো গান, না থাকলে পরামর্শ ফ্রি!',
+      'জম্বির যুগে ভালো অস্ত্রই আসল বন্ধু।'
+    ],
+    info: [
+      'স্নাইপার দামি, কিন্তু এক গুলিতে কাজ শেষ।',
+      'ম্যাজিক অস্ত্র কিনতে বেশি কয়েন লাগে, শক্তিও বেশি।'
+    ],
+    quests: []
+  },
+  {
+    id: 'npc_scout_nila',
+    name: 'নীলা স্কাউট (Nila the Scout)',
+    role: 'quest',
+    x: 9, z: -4,
+    shirt: 0x2456a6,
+    skin: 0xe0ac69,
+    pants: 0x33334d,
+    hatColor: 0x2456a6,
+    greeting: [
+      'আমি গ্রামের চারপাশ ঘুরে খবর আনি।',
+      'উত্তর আর পূর্ব দিকে ঘুরে দেখো, অনেক কিছু পাবা।',
+      'হারানো সাপ্লাইগুলো খুঁজে আনতে পারবা তো?'
+    ],
+    info: [
+      'পূর্বের পাহাড়ে পুরনো কয়েন পাওয়া যায় শুনেছি।',
+      'পশ্চিমের জঙ্গলের ধারে গেলে সাবধান, জম্বি লুকিয়ে থাকে।'
+    ],
+    quests: ['q_explore_village', 'q_collect_supplies', 'q_side_old_coins']
+  },
+  {
+    id: 'npc_guard_shakib',
+    name: 'শাকিব গার্ড (Shakib the Guard)',
+    role: 'quest',
+    x: -3, z: -9,
+    shirt: 0x7a1f1f,
+    skin: 0xa0662c,
+    pants: 0x22222e,
+    hatColor: 0x222222,
+    greeting: [
+      'আমি প্লাজার পাহারায় আছি, তুমি যুদ্ধে যাও।',
+      'যত বেশি জম্বি মারবা, গ্রাম তত নিরাপদ।',
+      'ওয়েভ যত বাড়ে, জম্বি তত শক্ত হয় — তৈরি থেকো।'
+    ],
+    info: [
+      'শটগান কাছের জম্বির জন্য সেরা।',
+      'দূরের জম্বির জন্য রাইফেল বা স্নাইপার নাও।'
+    ],
+    quests: ['q_elim_zombie_hunt', 'q_elim_big_hunt', 'q_special_wave_master']
+  },
+  {
+    id: 'npc_healer_fatema',
+    name: 'ফাতেমা আপা (Fatema the Healer)',
+    role: 'info',
+    x: 6, z: 14,
+    shirt: 0xb03a7a,
+    skin: 0xd9a066,
+    pants: 0x3d5a3d,
+    hatColor: null,
+    greeting: [
+      'আঘাত পেলে আমার কাছে এসো, ভয় পেয়ো না।',
+      'ব্যান্ডেজ আর মেডকিট সবসময় ব্যাগে রেখো।',
+      'মানা কমে গেলে ম্যাজিক চলবে না, পোশন খেয়ো।'
+    ],
+    info: [
+      'ব্যান্ডেজ অল্প হিল করে, মেডকিট পুরো হিল করে।',
+      'এনার্জি ড্রিংক খেলে কিছুক্ষণ দ্রুত দৌড়াতে পারবা।',
+      'জম্বির দাঁত বিক্রি করে কয়েন পাওয়া যায়।'
+    ],
+    quests: ['q_side_healer_talk']
+  },
+  {
+    id: 'npc_driver_babul',
+    name: 'বাবুল ড্রাইভার (Babul the Driver)',
+    role: 'info',
+    x: -9, z: 33,
+    shirt: 0xd97b29,
+    skin: 0x8d5524,
+    pants: 0x2e4a62,
+    hatColor: 0x333333,
+    greeting: [
+      'গাড়ি লাগলে আমার কাছে আসো, সব গাড়ি এখানেই পার্ক করা।',
+      'জম্বির ভিড়ে গাড়িই সবচেয়ে দ্রুত পালানোর উপায়।',
+      'দক্ষিণ রোড ধরে সোজা প্লাজায় যাওয়া যায়।'
+    ],
+    info: [
+      'গাড়ি পার্কিং প্লাজার দক্ষিণে, রোডের পাশে।',
+      'গাড়ি চালালে দূরের জায়গায় তাড়াতাড়ি পৌঁছাবা।'
+    ],
+    quests: []
+  }
+];
+
+// ------------------------------------------------------------
+// 2) QUESTS — at least 7, chained mains via prereq
+// objective.type: 'kill' | 'killCount' | 'wave' | 'visit'
+//                 | 'collect' | 'talk'
+//   kill / killCount : target = 'zombie', count = kills needed
+//   wave             : target = 'wave',    count = wave number
+//   visit            : target = location id (NXD_LOCATIONS),
+//                      count = 1
+//   collect          : target = item id (NXD_ITEMS),
+//                      count = items needed
+//   talk             : target = npc id (NXD_NPCS), count = 1
+// ------------------------------------------------------------
+const NXD_QUESTS = [
+  {
+    id: 'q_main_first_blood',
+    title: 'প্রথম যুদ্ধ',
+    desc: 'গ্রামে জম্বির হামলা শুরু হয়েছে। ৫টা জম্বি মেরে গ্রামবাসীকে বাঁচাও!',
+    category: 'main',
+    giverNpcId: 'npc_elder_rahim',
+    objective: { type: 'kill', target: 'zombie', count: 5 },
+    reward: { xp: 100, coins: 150 },
+    prereq: null
+  },
+  {
+    id: 'q_main_wave_guard',
+    title: 'প্লাজার পাহারা',
+    desc: 'প্রথম হামলা ঠেকিয়েছো, ভালো! এবার ওয়েভ ৩ পর্যন্ত টিকে থেকে প্লাজা রক্ষা করো।',
+    category: 'main',
+    giverNpcId: 'npc_elder_rahim',
+    objective: { type: 'wave', target: 'wave', count: 3 },
+    reward: { xp: 250, coins: 300 },
+    prereq: 'q_main_first_blood'
+  },
+  {
+    id: 'q_main_village_hero',
+    title: 'গ্রামের নায়ক',
+    desc: 'আরও বড় হামলা আসছে। ওয়েভ ৫ পর্যন্ত পৌঁছে গ্রামের নায়ক হয়ে ওঠো!',
+    category: 'main',
+    giverNpcId: 'npc_elder_rahim',
+    objective: { type: 'wave', target: 'wave', count: 5 },
+    reward: { xp: 500, coins: 700 },
+    prereq: 'q_main_wave_guard'
+  },
+  {
+    id: 'q_elim_zombie_hunt',
+    title: 'জম্বি শিকার',
+    desc: 'শাকিব গার্ডের চ্যালেঞ্জ: মোট ২০টা জম্বি মারো আর প্রমাণ করো তুমি আসল শিকারি।',
+    category: 'elimination',
+    giverNpcId: 'npc_guard_shakib',
+    objective: { type: 'killCount', target: 'zombie', count: 20 },
+    reward: { xp: 200, coins: 250 },
+    prereq: null
+  },
+  {
+    id: 'q_elim_big_hunt',
+    title: 'বড় শিকার',
+    desc: 'এবার আরও বড় চ্যালেঞ্জ — মোট ৫০টা জম্বি মারো। সাবধান, ওয়েভ বাড়লে জম্বিও শক্ত হয়!',
+    category: 'elimination',
+    giverNpcId: 'npc_guard_shakib',
+    objective: { type: 'killCount', target: 'zombie', count: 50 },
+    reward: { xp: 450, coins: 600 },
+    prereq: 'q_elim_zombie_hunt'
+  },
+  {
+    id: 'q_explore_village',
+    title: 'গ্রাম ঘুরে দেখো',
+    desc: 'নীলা বলেছে গ্রামটা চিনে রাখা জরুরি। পূর্বের বাড়িটায় (Enterable House) গিয়ে দেখে এসো।',
+    category: 'exploration',
+    giverNpcId: 'npc_scout_nila',
+    objective: { type: 'visit', target: 'loc_house', count: 1 },
+    reward: { xp: 120, coins: 100 },
+    prereq: null
+  },
+  {
+    id: 'q_explore_far_north',
+    title: 'উত্তরের গ্রাম',
+    desc: 'মানচিত্রের উত্তরের গ্রাম পর্যন্ত যাও। পথে জম্বি থাকতে পারে, অস্ত্র হাতে রেখো।',
+    category: 'exploration',
+    giverNpcId: 'npc_scout_nila',
+    objective: { type: 'visit', target: 'loc_north_village', count: 1 },
+    reward: { xp: 220, coins: 200 },
+    prereq: 'q_explore_village'
+  },
+  {
+    id: 'q_collect_supplies',
+    title: 'হারানো সাপ্লাই',
+    desc: 'যুদ্ধের মাঠে ৩টা সাপ্লাই ক্রেট পড়ে আছে। খুঁজে তুলে নীলা স্কাউটের কাছে খবর দাও।',
+    category: 'collection',
+    giverNpcId: 'npc_scout_nila',
+    objective: { type: 'collect', target: 'supply_crate', count: 3 },
+    reward: { xp: 180, coins: 220 },
+    prereq: null
+  },
+  {
+    id: 'q_side_old_coins',
+    title: 'পুরনো কয়েনের খোঁজ',
+    desc: 'পূর্বের পাহাড়ে নাকি পুরনো কয়েন পাওয়া যায়। ২টা পুরনো কয়েন সংগ্রহ করো।',
+    category: 'side',
+    giverNpcId: 'npc_scout_nila',
+    objective: { type: 'collect', target: 'old_coin', count: 2 },
+    reward: { xp: 150, coins: 180 },
+    prereq: null
+  },
+  {
+    id: 'q_side_healer_talk',
+    title: 'ফাতেমা আপার পরামর্শ',
+    desc: 'যুদ্ধের আগে ফাতেমা আপার সঙ্গে কথা বলে হিল আর মানার টিপস শিখে নাও।',
+    category: 'side',
+    giverNpcId: null,
+    objective: { type: 'talk', target: 'npc_healer_fatema', count: 1 },
+    reward: { xp: 60, coins: 50 },
+    prereq: null
+  },
+  {
+    id: 'q_special_wave_master',
+    title: 'ওয়েভ মাস্টার',
+    desc: 'বিশেষ চ্যালেঞ্জ! ওয়েভ ১০ পর্যন্ত টিকে থাকো — পারলে তুমিই গ্রামের সেরা যোদ্ধা।',
+    category: 'special',
+    giverNpcId: 'npc_guard_shakib',
+    objective: { type: 'wave', target: 'wave', count: 10 },
+    reward: { xp: 1000, coins: 1500 },
+    prereq: 'q_main_village_hero'
+  }
+];
+
+// ------------------------------------------------------------
+// 3) SHOP — trader stock (NXD_NPCS: npc_trader_karim)
+// Prices in coins: pistols 150-300, rifles 600-900,
+// snipers 1500-2500, magic guns 2000-3500,
+// heal 40, mana potion 35, ammo pack 50,
+// armor tiers 400 / 900 / 1800.
+// ------------------------------------------------------------
+const NXD_SHOP = [
+  // --- Weapons ---
+  { id: 'shop_p92', name: 'P92 পিস্তল (P92 Pistol)', kind: 'weapon', weaponIdx: 1, price: 150, desc: 'সস্তা আর নির্ভরযোগ্য শুরুয়াতের পিস্তল।' },
+  { id: 'shop_revolver', name: 'রিভলভার (Revolver)', kind: 'weapon', weaponIdx: 2, price: 250, desc: 'এক গুলিতে বেশি ড্যামেজ, ধীরে রিলোড।' },
+  { id: 'shop_desert_eagle', name: 'ডেজার্ট ঈগল (Desert Eagle)', kind: 'weapon', weaponIdx: 3, price: 300, desc: 'শক্তিশালী পিস্তল, জম্বির মাথায় এক গুলিই যথেষ্ট।' },
+  { id: 'shop_micro_uzi', name: 'মাইক্রো উজি (Micro Uzi)', kind: 'weapon', weaponIdx: 4, price: 450, desc: 'ঝড়ের গতিতে গুলি, কাছের যুদ্ধে সেরা।' },
+  { id: 'shop_m416', name: 'M416 রাইফেল (M416 Rifle)', kind: 'weapon', weaponIdx: 7, price: 700, desc: 'সব দূরত্বে ব্যালান্সড, সবার প্রিয় রাইফেল।' },
+  { id: 'shop_akm', name: 'AKM রাইফেল (AKM Rifle)', kind: 'weapon', weaponIdx: 8, price: 800, desc: 'বেশি ড্যামেজ, একটু বেশি ঝাঁকুনি।' },
+  { id: 'shop_scarl', name: 'SCAR-L রাইফেল (SCAR-L Rifle)', kind: 'weapon', weaponIdx: 9, price: 900, desc: 'স্থির আর নিখুঁত, মাঝারি দূরত্বে দারুণ।' },
+  { id: 'shop_s686', name: 'S686 শটগান (S686 Shotgun)', kind: 'weapon', weaponIdx: 10, price: 650, desc: 'কাছে গেলে এক গুলিতে জম্বি শেষ।' },
+  { id: 'shop_kar98', name: 'Kar98 স্নাইপার (Kar98 Sniper)', kind: 'weapon', weaponIdx: 12, price: 1500, desc: 'দূর থেকে এক গুলিতে হেডশট।' },
+  { id: 'shop_awm', name: 'AWM স্নাইপার (AWM Sniper)', kind: 'weapon', weaponIdx: 13, price: 2500, desc: 'সবচেয়ে শক্তিশালী স্নাইপার, বস জম্বির জন্যও যথেষ্ট।' },
+  { id: 'shop_magic_blaster', name: 'ম্যাজিক ব্লাস্টার (Magic Blaster)', kind: 'weapon', weaponIdx: 14, price: 2000, desc: 'ম্যাজিক শক্তির বিস্ফোরণ, মানা খরচ হয়।' },
+  { id: 'shop_lightning_rod', name: 'বজ্র দণ্ড (Lightning Rod)', kind: 'weapon', weaponIdx: 15, price: 2800, desc: 'বজ্রপাত ডেকে আনে, একসাথে অনেক জম্বি আঘাত পায়।' },
+  { id: 'shop_frost_gun', name: 'ফ্রস্ট গান (Frost Gun)', kind: 'weapon', weaponIdx: 16, price: 3500, desc: 'জম্বিকে বরফে জমিয়ে ধীর করে দেয়।' },
+  // --- Ammo / Heal / Mana ---
+  { id: 'shop_ammo_pack', name: 'গুলি প্যাক (Ammo Pack)', kind: 'ammo', weaponIdx: null, price: 50, desc: 'সব অস্ত্রের জন্য বাড়তি গুলি।' },
+  { id: 'shop_bandage', name: 'ব্যান্ডেজ (Bandage)', kind: 'heal', weaponIdx: null, price: 40, desc: 'অল্প হিল করে, যুদ্ধের মাঝে দ্রুত ব্যবহার হয়।' },
+  { id: 'shop_medkit', name: 'মেডকিট (Medkit)', kind: 'heal', weaponIdx: null, price: 120, desc: 'পুরো হেলথ ফিরিয়ে দেয়।' },
+  { id: 'shop_mana_potion', name: 'মানা পোশন (Mana Potion)', kind: 'mana', weaponIdx: null, price: 35, desc: 'মানা ভরে দেয়, ম্যাজিক আবার চলবে।' },
+  { id: 'shop_energy_drink', name: 'এনার্জি ড্রিংক (Energy Drink)', kind: 'consumable', weaponIdx: null, price: 30, desc: 'কিছুক্ষণ দ্রুত দৌড় আর অল্প হিল।' },
+  // --- Armor tiers ---
+  { id: 'shop_armor_1', name: 'চামড়ার আর্মর (Leather Armor)', kind: 'armor', weaponIdx: null, price: 400, desc: 'হালকা আর্মর, জম্বির আঁচড় থেকে কিছুটা বাঁচায়।' },
+  { id: 'shop_armor_2', name: 'লোহার আর্মর (Iron Armor)', kind: 'armor', weaponIdx: null, price: 900, desc: 'মজবুত আর্মর, মাঝারি সুরক্ষা।' },
+  { id: 'shop_armor_3', name: 'ম্যাজিক আর্মর (Magic Armor)', kind: 'armor', weaponIdx: null, price: 1800, desc: 'ম্যাজিকে মোড়া সেরা আর্মর, সর্বোচ্চ সুরক্ষা।' }
+];
+
+// ------------------------------------------------------------
+// 4) ITEMS — inventory definitions
+// effect: machine-readable hint for the inventory system
+//   { type:'heal', amount }        - restore HP
+//   { type:'mana', amount }        - restore mana
+//   { type:'speed', amount, sec }  - speed boost (multiplier)
+//   { type:'armor', defense }      - equip armor
+//   { type:'none' }                - sell / quest use only
+// ------------------------------------------------------------
+const NXD_ITEMS = [
+  {
+    id: 'bandage',
+    name: 'ব্যান্ডেজ (Bandage)',
+    category: 'consumable',
+    icon: '🩹',
+    desc: 'অল্প হিল করে। যুদ্ধের মাঝে দ্রুত ব্যবহার করা যায়।',
+    sellPrice: 15,
+    stackMax: 10,
+    effect: { type: 'heal', amount: 25 }
+  },
+  {
+    id: 'medkit',
+    name: 'মেডকিট (Medkit)',
+    category: 'consumable',
+    icon: '🧰',
+    desc: 'পুরো হেলথ ফিরিয়ে দেয়। বড় যুদ্ধের আগে রেখে দাও।',
+    sellPrice: 50,
+    stackMax: 5,
+    effect: { type: 'heal', amount: 100 }
+  },
+  {
+    id: 'mana_potion',
+    name: 'মানা পোশন (Mana Potion)',
+    category: 'consumable',
+    icon: '🧪',
+    desc: 'মানা ভরে দেয়। ম্যাজিক অস্ত্রের জন্য জরুরি।',
+    sellPrice: 12,
+    stackMax: 10,
+    effect: { type: 'mana', amount: 50 }
+  },
+  {
+    id: 'energy_drink',
+    name: 'এনার্জি ড্রিংক (Energy Drink)',
+    category: 'consumable',
+    icon: '🥤',
+    desc: 'অল্প হিল আর কিছুক্ষণ দ্রুত দৌড়।',
+    sellPrice: 10,
+    stackMax: 10,
+    effect: { type: 'speed', amount: 1.3, sec: 10, heal: 10 }
+  },
+  {
+    id: 'ammo_pack',
+    name: 'গুলি প্যাক (Ammo Pack)',
+    category: 'consumable',
+    icon: '🔋',
+    desc: 'সব অস্ত্রের জন্য বাড়তি গুলি।',
+    sellPrice: 20,
+    stackMax: 10,
+    effect: { type: 'ammo', amount: 60 }
+  },
+  {
+    id: 'zombie_fang',
+    name: 'জম্বির দাঁত (Zombie Fang)',
+    category: 'material',
+    icon: '🦷',
+    desc: 'মরা জম্বি থেকে পড়ে। দোকানে বিক্রি করে কয়েন পাবা।',
+    sellPrice: 25,
+    stackMax: 99,
+    effect: { type: 'none' }
+  },
+  {
+    id: 'old_coin',
+    name: 'পুরনো কয়েন (Old Coin)',
+    category: 'material',
+    icon: '🪙',
+    desc: 'অনেক পুরনো ধাতব কয়েন। সংগ্রাহকের কাছে ভালো দাম পাওয়া যায়।',
+    sellPrice: 80,
+    stackMax: 99,
+    effect: { type: 'none' }
+  },
+  {
+    id: 'supply_crate',
+    name: 'সাপ্লাই ক্রেট (Supply Crate)',
+    category: 'quest',
+    icon: '📦',
+    desc: 'হারানো সাপ্লাই। নীলা স্কাউটের কোয়েস্টের জন্য সংগ্রহ করো।',
+    sellPrice: 0,
+    stackMax: 10,
+    effect: { type: 'none' }
+  },
+  {
+    id: 'armor_leather',
+    name: 'চামড়ার আর্মর (Leather Armor)',
+    category: 'armor',
+    icon: '🦺',
+    desc: 'হালকা আর্মর — জম্বির আঁচড় থেকে কিছুটা সুরক্ষা।',
+    sellPrice: 160,
+    stackMax: 1,
+    effect: { type: 'armor', defense: 10, tier: 1 }
+  },
+  {
+    id: 'armor_iron',
+    name: 'লোহার আর্মর (Iron Armor)',
+    category: 'armor',
+    icon: '🛡️',
+    desc: 'মজবুত লোহার আর্মর — মাঝারি সুরক্ষা।',
+    sellPrice: 360,
+    stackMax: 1,
+    effect: { type: 'armor', defense: 25, tier: 2 }
+  },
+  {
+    id: 'armor_magic',
+    name: 'ম্যাজিক আর্মর (Magic Armor)',
+    category: 'armor',
+    icon: '✨',
+    desc: 'ম্যাজিকে মোড়া আর্মর — সর্বোচ্চ সুরক্ষা।',
+    sellPrice: 720,
+    stackMax: 1,
+    effect: { type: 'armor', defense: 45, tier: 3 }
+  }
+];
+
+// ------------------------------------------------------------
+// 5) LOCATIONS — discoverable spots (exploration XP / coins)
+// Visit a location id from a quest objective, or just walk in
+// radius to discover it.
+// ------------------------------------------------------------
+const NXD_LOCATIONS = [
+  { id: 'loc_plaza', name: 'কেন্দ্রীয় প্লাজা (Central Plaza)', x: 0, z: 0, radius: 14 },
+  { id: 'loc_house', name: 'পুরনো বাড়ি (Enterable House)', x: 46, z: 16, radius: 8 },
+  { id: 'loc_parking', name: 'গাড়ি পার্কিং (Vehicle Parking)', x: -8, z: 34, radius: 10 },
+  { id: 'loc_south_road', name: 'দক্ষিণ রোড (South Spawn Road)', x: -2, z: 55, radius: 10 },
+  { id: 'loc_north_village', name: 'উত্তরের গ্রাম (North Village)', x: 0, z: -120, radius: 25 },
+  { id: 'loc_east_hills', name: 'পূর্বের পাহাড় (East Hills)', x: 130, z: -20, radius: 30 },
+  { id: 'loc_west_forest', name: 'পশ্চিমের জঙ্গল (West Forest Edge)', x: -130, z: 10, radius: 30 }
+];
+
+/* ============================================================================
+ * settings-daynight.js — Zombie Magic World (Three.js r147, vanilla JS)
+ * MODULE: Settings (NXSET_) + Day/Night cycle (NXDN_)
+ * Self-contained snippet. No imports, no external deps, no own rAF loop.
+ *
+ * INTEGRATION (coordinator pastes this into the game's main <script>,
+ * AFTER the globals it uses exist: THREE, scene, hemi, sunLight,
+ * renderer, camera, G, clamp, lerp, AU, localStorage):
+ *
+ *   // ---- Boot (once, after AU.init() if possible, and after renderer) ----
+ *   NXSET_load();            // reads localStorage 'zmwSettingsV1' (safe)
+ *   NXSET_applyAudio();      // call again right after AU.init() creates AU.master
+ *   NXSET_applyGfx();
+ *
+ *   // ---- Settings UI ----
+ *   // Inject NXSET_buildPanelHTML() into your settings overlay element,
+ *   // then wire it once:
+ *   //   panelEl.innerHTML = NXSET_buildPanelHTML();
+ *   //   NXSET_bindPanel(panelEl);
+ *   // Sliders/selects update + save + apply (audio/gfx) live.
+ *   // Optional SFX hook: multiply any one-shot SFX gain by NXSET_sfxScale().
+ *   // Optional music hook: route music through NXSET_musicGain() (may be
+ *   //   null until AU is ready — check before connecting to it).
+ *   // Camera / touch code should read NXSET.camSens, NXSET.ctrlSens,
+ *   //   NXSET.btnScale, NXSET.btnOpacity directly.
+ *
+ *   // ---- Main loop (per frame) ----
+ *   //   if (!NXSET_fpsAllow(performance.now())) { /* skip render this tick *\/ }
+ *   //   NXDN_update(dt);                       // dt in seconds
+ *   //   if (NXDN.skyDirty) { redrawSkyDomeGradient(NXDN.sky.top, NXDN.sky.bottom); NXDN.skyDirty = false; }
+ *   // Optional hooks: NXDN_phaseName() for HUD, NXDN_isNight() for zombie AI.
+ *
+ *   // ---- Debug / testing ----
+ *   //   NXDN_setTime(0.5);  // noon      NXDN.paused = true;  // freeze cycle
+ *   //   NXDN.cycleSec = 60; // faster cycle for testing
+ *
+ * Globals referenced (read-only, except the documented light/fog fields):
+ *   THREE, scene, hemi, sunLight, scene.fog, G, clamp, lerp, AU,
+ *   renderer, camera, localStorage
+ * All new identifiers are prefixed NXSET_ / NXDN_ to avoid collisions.
+ * ========================================================================== */
+
+/* ============================================================================
+ * 1. NXSET — SETTINGS + PERSISTENCE
+ * ========================================================================== */
+
+const NXSET_KEY = 'zmwSettingsV1';
+
+const NXSET = {
+  // --- defaults (also the live values) ---
+  masterVol: 0.9,
+  musicVol: 0.7,
+  sfxVol: 0.9,
+  gfx: 'auto',      // 'auto' | 'high' | 'low'
+  camSens: 1.0,
+  ctrlSens: 1.0,
+  fpsCap: 0,        // 0 = off, else 30 or 60
+  btnScale: 1.0,
+  btnOpacity: 0.9
+};
+
+// Internal: last timestamp (ms) of a frame allowed by NXSET_fpsAllow().
+let NXSET_lastFrameMs = 0;
+// Internal: lazily-created music GainNode (see NXSET_musicGain).
+let NXSET_musicNode = null;
+// Internal: which AU.master instance NXSET_musicNode is connected to,
+// so we can rebuild it if AU is re-initialised.
+let NXSET_musicMaster = null;
+
+/** Copy only known, sane fields from `src` into NXSET. */
+function NXSET_sanitize(src) {
+  if (!src || typeof src !== 'object') return;
+  const num = (v, min, max) => {
+    v = Number(v);
+    return isFinite(v) ? clamp(v, min, max) : null;
+  };
+  let v;
+  if ((v = num(src.masterVol, 0, 1)) !== null) NXSET.masterVol = v;
+  if ((v = num(src.musicVol, 0, 1)) !== null) NXSET.musicVol = v;
+  if ((v = num(src.sfxVol, 0, 1)) !== null) NXSET.sfxVol = v;
+  if (src.gfx === 'auto' || src.gfx === 'high' || src.gfx === 'low') NXSET.gfx = src.gfx;
+  if ((v = num(src.camSens, 0.2, 3)) !== null) NXSET.camSens = v;
+  if ((v = num(src.ctrlSens, 0.2, 3)) !== null) NXSET.ctrlSens = v;
+  if (src.fpsCap === 0 || src.fpsCap === 30 || src.fpsCap === 60) NXSET.fpsCap = src.fpsCap;
+  if ((v = num(src.btnScale, 0.6, 1.6)) !== null) NXSET.btnScale = v;
+  if ((v = num(src.btnOpacity, 0.2, 1)) !== null) NXSET.btnOpacity = v;
+}
+
+/** Load settings from localStorage into NXSET. Safe if storage is blocked. */
+function NXSET_load() {
+  try {
+    const raw = localStorage.getItem(NXSET_KEY);
+    if (raw) NXSET_sanitize(JSON.parse(raw));
+  } catch (e) { /* storage unavailable / corrupt JSON — keep defaults */ }
+  return NXSET;
+}
+
+/** Persist current NXSET values to localStorage. Safe if storage is blocked. */
+function NXSET_save() {
+  try {
+    localStorage.setItem(NXSET_KEY, JSON.stringify({
+      masterVol: NXSET.masterVol,
+      musicVol: NXSET.musicVol,
+      sfxVol: NXSET.sfxVol,
+      gfx: NXSET.gfx,
+      camSens: NXSET.camSens,
+      ctrlSens: NXSET.ctrlSens,
+      fpsCap: NXSET.fpsCap,
+      btnScale: NXSET.btnScale,
+      btnOpacity: NXSET.btnOpacity
+    }));
+  } catch (e) { /* storage unavailable — settings just won't persist */ }
+}
+
+/**
+ * Apply master volume to AU.master. Also re-applies the music gain if the
+ * music node already exists. No-op (safe) until AU.init() has run.
+ */
+function NXSET_applyAudio() {
+  try {
+    if (typeof AU !== 'undefined' && AU && AU.ctx && AU.master) {
+      AU.master.gain.value = NXSET.masterVol;
+    }
+  } catch (e) { /* AU not ready yet */ }
+  if (NXSET_musicNode) {
+    try { NXSET_musicNode.gain.value = NXSET.musicVol; } catch (e) {}
+  }
+}
+
+/**
+ * Lazily create (once per AU.master) a GainNode for music, connected to
+ * AU.master, with gain = NXSET.musicVol. Returns null safely if AU is not
+ * ready yet — caller should retry later / check before use.
+ * Usage: const mg = NXSET_musicGain(); if (mg) musicSource.connect(mg);
+ */
+function NXSET_musicGain() {
+  try {
+    if (typeof AU === 'undefined' || !AU || !AU.ctx || !AU.master) return null;
+    if (NXSET_musicNode && NXSET_musicMaster === AU.master) {
+      NXSET_musicNode.gain.value = NXSET.musicVol;
+      return NXSET_musicNode;
+    }
+    NXSET_musicNode = AU.ctx.createGain();
+    NXSET_musicNode.gain.value = NXSET.musicVol;
+    NXSET_musicNode.connect(AU.master);
+    NXSET_musicMaster = AU.master;
+    return NXSET_musicNode;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Effective SFX scale for the coordinator to optionally multiply into
+ * one-shot SFX gains (the game has no separate SFX bus to patch).
+ */
+function NXSET_sfxScale() {
+  return NXSET.sfxVol * NXSET.masterVol;
+}
+
+/** Apply the graphics quality preset to the renderer's pixel ratio. */
+function NXSET_applyGfx() {
+  try {
+    if (typeof renderer === 'undefined' || !renderer || !renderer.setPixelRatio) return;
+    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    if (NXSET.gfx === 'low') renderer.setPixelRatio(1);
+    else if (NXSET.gfx === 'high') renderer.setPixelRatio(Math.min(dpr, 2));
+    else renderer.setPixelRatio(Math.min(dpr, 1.5)); // 'auto'
+  } catch (e) { /* renderer not ready yet */ }
+}
+
+/**
+ * FPS cap gate for the coordinator's main loop.
+ * Call with performance.now() (ms) each tick; returns false when this
+ * frame should be skipped to honour NXSET.fpsCap. fpsCap 0 = always true.
+ */
+function NXSET_fpsAllow(nowMs) {
+  if (!NXSET.fpsCap) return true;
+  const minGap = 1000 / NXSET.fpsCap;
+  if (nowMs - NXSET_lastFrameMs >= minGap - 0.5) { // 0.5ms slack vs jitter
+    NXSET_lastFrameMs = nowMs;
+    return true;
+  }
+  return false;
+}
+
+/** One labelled range row for the settings panel (keeps the HTML compact). */
+function NXSET_row(id, label, min, max, step, val) {
+  return '<label style="display:block;margin:10px 0 2px;font-size:14px;">' + label +
+    ' <span id="nxset_' + id + '_val" style="opacity:.75;"></span></label>' +
+    '<input id="nxset_' + id + '" type="range" min="' + min + '" max="' + max +
+    '" step="' + step + '" value="' + val + '" style="width:100%;">';
+}
+
+/**
+ * HTML string for the settings panel. Bengali labels, ids prefixed nxset_.
+ * Inject into an overlay element, then call NXSET_bindPanel(thatElement).
+ */
+function NXSET_buildPanelHTML() {
+  return '' +
+  '<div class="nxset_panel" style="max-width:340px;margin:0 auto;padding:14px 16px;' +
+    'background:rgba(18,14,24,.92);color:#f3e9d2;border:1px solid rgba(255,190,90,.35);' +
+    'border-radius:14px;font-family:inherit;">' +
+    '<h3 style="margin:0 0 6px;text-align:center;font-size:18px;">⚙️ সেটিংস</h3>' +
+    NXSET_row('masterVol', '🔊 মাস্টার ভলিউম', 0, 1, 0.05, NXSET.masterVol) +
+    NXSET_row('musicVol', '🎵 মিউজিক ভলিউম', 0, 1, 0.05, NXSET.musicVol) +
+    NXSET_row('sfxVol', '💥 সাউন্ড এফেক্ট ভলিউম', 0, 1, 0.05, NXSET.sfxVol) +
+    NXSET_row('camSens', '🎥 ক্যামেরা সেনসিটিভিটি', 0.2, 3, 0.1, NXSET.camSens) +
+    NXSET_row('ctrlSens', '🕹️ কন্ট্রোল সেনসিটিভিটি', 0.2, 3, 0.1, NXSET.ctrlSens) +
+    NXSET_row('btnScale', '🔘 বাটনের আকার', 0.6, 1.6, 0.1, NXSET.btnScale) +
+    NXSET_row('btnOpacity', '🔘 বাটনের স্বচ্ছতা', 0.2, 1, 0.05, NXSET.btnOpacity) +
+    '<label style="display:block;margin:10px 0 2px;font-size:14px;">🖼️ গ্রাফিক্স মান</label>' +
+    '<select id="nxset_gfx" style="width:100%;padding:6px;border-radius:8px;">' +
+      '<option value="auto">অটো (সুষম)</option>' +
+      '<option value="high">উচ্চ (সেরা ছবি)</option>' +
+      '<option value="low">নিম্ন (দ্রুত চলবে)</option>' +
+    '</select>' +
+    '<label style="display:block;margin:10px 0 2px;font-size:14px;">🎞️ FPS সীমা</label>' +
+    '<select id="nxset_fpsCap" style="width:100%;padding:6px;border-radius:8px;">' +
+      '<option value="0">সীমা নেই</option>' +
+      '<option value="30">30 FPS</option>' +
+      '<option value="60">60 FPS</option>' +
+    '</select>' +
+    '<label style="display:block;margin:12px 0 2px;font-size:14px;">🌗 দিন-রাত চক্র</label>' +
+    '<div style="display:flex;gap:8px;align-items:center;">' +
+      '<span id="nxset_phase" style="flex:1;font-size:14px;">' +
+        (typeof NXDN_phaseName === 'function' ? NXDN_phaseName() : '') + '</span>' +
+      '<button id="nxset_dnToggle" type="button" style="padding:6px 12px;border-radius:8px;' +
+        'border:1px solid rgba(255,190,90,.4);background:rgba(255,170,60,.15);color:inherit;">' +
+        'থামাও / চালাও</button>' +
+    '</div>' +
+  '</div>';
+}
+
+/**
+ * Wire a panel built by NXSET_buildPanelHTML(): change/input events update
+ * NXSET, save to localStorage, and apply audio/gfx live.
+ * rootEl may be the panel element itself or any ancestor (e.g. document).
+ */
+function NXSET_bindPanel(rootEl) {
+  if (!rootEl || !rootEl.querySelector) return;
+  const q = (id) => rootEl.querySelector('#nxset_' + id);
+  const pct = (v) => Math.round(v * 100) + '%';
+  const x1 = (v) => (Math.round(v * 10) / 10) + 'x';
+
+  const bindRange = (id, key, fmt, after) => {
+    const el = q(id), valEl = q(id + '_val');
+    if (!el) return;
+    el.value = NXSET[key];
+    if (valEl) valEl.textContent = '(' + fmt(NXSET[key]) + ')';
+    el.addEventListener('input', () => {
+      NXSET[key] = Number(el.value);
+      if (valEl) valEl.textContent = '(' + fmt(NXSET[key]) + ')';
+      NXSET_save();
+      if (after) after();
+    });
+  };
+
+  bindRange('masterVol', 'masterVol', pct, NXSET_applyAudio);
+  bindRange('musicVol', 'musicVol', pct, () => { NXSET_musicGain(); });
+  bindRange('sfxVol', 'sfxVol', pct, null);
+  bindRange('camSens', 'camSens', x1, null);
+  bindRange('ctrlSens', 'ctrlSens', x1, null);
+  bindRange('btnScale', 'btnScale', x1, null);
+  bindRange('btnOpacity', 'btnOpacity', pct, null);
+
+  const gfxEl = q('gfx');
+  if (gfxEl) {
+    gfxEl.value = NXSET.gfx;
+    gfxEl.addEventListener('change', () => {
+      NXSET.gfx = gfxEl.value;
+      NXSET_save();
+      NXSET_applyGfx();
+    });
+  }
+  const fpsEl = q('fpsCap');
+  if (fpsEl) {
+    fpsEl.value = String(NXSET.fpsCap);
+    fpsEl.addEventListener('change', () => {
+      NXSET.fpsCap = Number(fpsEl.value) || 0;
+      NXSET_lastFrameMs = 0;
+      NXSET_save();
+    });
+  }
+  const dnBtn = q('dnToggle');
+  if (dnBtn) {
+    dnBtn.addEventListener('click', () => {
+      if (typeof NXDN !== 'undefined') NXDN.paused = !NXDN.paused;
+      const ph = q('phase');
+      if (ph && typeof NXDN_phaseName === 'function') ph.textContent = NXDN_phaseName();
+    });
+  }
+}
+
+/* ============================================================================
+ * 2. NXDN — DAY / NIGHT CYCLE
+ * ----------------------------------------------------------------------------
+ * t is the day fraction 0..1:
+ *   0.00 night (midnight) · 0.25 sunrise · 0.50 noon · 0.75 sunset · 1.00 night
+ * The sunset keyframe reproduces the game's ORIGINAL look (canvas-gradient
+ * dome at sunset, fog 0xe08a52, hemi intensity 0.85, sun intensity 1.0), so
+ * at t ≈ 0.72–0.75 the scene looks exactly as it did before this module.
+ * ========================================================================== */
+
+const NXDN = {
+  t: 0.32,          // start mid-morning-ish, heading toward the sunset look
+  cycleSec: 300,    // full day length in seconds (5 minutes)
+  paused: false,
+  sky: { top: '#7ec8e3', bottom: '#f7d9a0' }, // current lerped sky (hex strings)
+  skyDirty: true,   // coordinator: redraw dome when true, then set false
+  sunElev: 1,       // current sun elevation factor -1..1 (sin of sun angle)
+  darkness: 0       // current ambient darkness factor 0 (day) .. 1 (deep night)
+};
+
+/*
+ * Keyframes. Colors are hex numbers (converted once to THREE.Color below).
+ *   top / bottom : sky dome gradient colors
+ *   fog          : scene.fog color
+ *   hemiSky / hemiGround : HemisphereLight color / groundColor
+ *   hemiI        : hemi intensity        sunI : DirectionalLight intensity
+ *   sunCol       : sun color             dark : ambient darkness factor 0..1
+ *   sunAng       : sun orbit angle (radians) — elevation = sin(sunAng)
+ */
+const NXDN_KEYS = [
+  { t: 0.00, top: 0x050914, bottom: 0x101a30, fog: 0x0d1420, hemiSky: 0x24304d, hemiGround: 0x0c0f14, hemiI: 0.22, sunI: 0.05, sunCol: 0x8fb2ff, sunAng: -Math.PI * 0.50, dark: 1.00 }, // night
+  { t: 0.25, top: 0x3a6ea8, bottom: 0xffb066, fog: 0xd98a58, hemiSky: 0x9db8d9, hemiGround: 0x4a3626, hemiI: 0.55, sunI: 0.65, sunCol: 0xffb066, sunAng: 0.00,              dark: 0.35 }, // sunrise
+  { t: 0.50, top: 0x3d9be9, bottom: 0xbfe6f5, fog: 0xbcd9e8, hemiSky: 0xcfe8ff, hemiGround: 0x6a7a5a, hemiI: 1.00, sunI: 1.25, sunCol: 0xfff3d6, sunAng: Math.PI * 0.50,  dark: 0.00 }, // noon
+  { t: 0.75, top: 0x3a4a7a, bottom: 0xff9a4d, fog: 0xe08a52, hemiSky: 0xffc490, hemiGround: 0x54402c, hemiI: 0.85, sunI: 1.00, sunCol: 0xff9440, sunAng: Math.PI,         dark: 0.25 }, // sunset == original look
+  { t: 1.00, top: 0x050914, bottom: 0x101a30, fog: 0x0d1420, hemiSky: 0x24304d, hemiGround: 0x0c0f14, hemiI: 0.22, sunI: 0.05, sunCol: 0x8fb2ff, sunAng: Math.PI * 1.50,  dark: 1.00 }  // night
+];
+
+// Precompute THREE.Color objects on every keyframe (done once, at load).
+for (let NXDN_i = 0; NXDN_i < NXDN_KEYS.length; NXDN_i++) {
+  const NXDN_k = NXDN_KEYS[NXDN_i];
+  NXDN_k.cTop = new THREE.Color(NXDN_k.top);
+  NXDN_k.cBottom = new THREE.Color(NXDN_k.bottom);
+  NXDN_k.cFog = new THREE.Color(NXDN_k.fog);
+  NXDN_k.cHemiSky = new THREE.Color(NXDN_k.hemiSky);
+  NXDN_k.cHemiGround = new THREE.Color(NXDN_k.hemiGround);
+  NXDN_k.cSun = new THREE.Color(NXDN_k.sunCol);
+}
+
+// Reusable temp colors — NXDN_update() allocates nothing per frame.
+const NXDN_tmpTop = new THREE.Color();
+const NXDN_tmpBottom = new THREE.Color();
+const NXDN_tmpFog = new THREE.Color();
+const NXDN_tmpHemiSky = new THREE.Color();
+const NXDN_tmpHemiGround = new THREE.Color();
+const NXDN_tmpSun = new THREE.Color();
+// Last rounded sky hex values, for the skyDirty change check.
+let NXDN_lastSkyTopHex = -1;
+let NXDN_lastSkyBotHex = -1;
+
+/** Find the keyframe segment [a,b] and local lerp factor for NXDN.t. */
+function NXDN_segment() {
+  const t = NXDN.t;
+  for (let i = 0; i < NXDN_KEYS.length - 1; i++) {
+    const a = NXDN_KEYS[i], b = NXDN_KEYS[i + 1];
+    if (t >= a.t && t <= b.t) {
+      const span = b.t - a.t;
+      return { a: a, b: b, f: span > 0 ? (t - a.t) / span : 0 };
+    }
+  }
+  const last = NXDN_KEYS[NXDN_KEYS.length - 1];
+  return { a: last, b: last, f: 0 };
+}
+
+/**
+ * Current lerped sky-related colors as hex strings, for the coordinator's
+ * dome-gradient redraw (and anything else that wants them):
+ *   { top, bottom, fog, hemiSky, hemiGround } — all '#rrggbb' strings.
+ * NOTE: returns a fresh small object — call on redraw/UI, not per frame
+ * in a hot path (NXDN_update itself is allocation-free).
+ */
+function NXDN_skyColors() {
+  const s = NXDN_segment();
+  NXDN_tmpTop.copy(s.a.cTop).lerp(s.b.cTop, s.f);
+  NXDN_tmpBottom.copy(s.a.cBottom).lerp(s.b.cBottom, s.f);
+  NXDN_tmpFog.copy(s.a.cFog).lerp(s.b.cFog, s.f);
+  NXDN_tmpHemiSky.copy(s.a.cHemiSky).lerp(s.b.cHemiSky, s.f);
+  NXDN_tmpHemiGround.copy(s.a.cHemiGround).lerp(s.b.cHemiGround, s.f);
+  return {
+    top: '#' + NXDN_tmpTop.getHexString(),
+    bottom: '#' + NXDN_tmpBottom.getHexString(),
+    fog: '#' + NXDN_tmpFog.getHexString(),
+    hemiSky: '#' + NXDN_tmpHemiSky.getHexString(),
+    hemiGround: '#' + NXDN_tmpHemiGround.getHexString()
+  };
+}
+
+/**
+ * Advance and apply the day/night cycle. Call once per frame with dt (sec).
+ * Applies: hemi.intensity/color/groundColor, sunLight.intensity/color/
+ * position (orbit radius ~120 around scene center), scene.fog.color.
+ * Updates NXDN.sky + NXDN.skyDirty, NXDN.sunElev, NXDN.darkness.
+ */
+function NXDN_update(dt) {
+  if (!NXDN.paused && dt > 0) {
+    NXDN.t += dt / NXDN.cycleSec;
+    if (NXDN.t >= 1) NXDN.t -= 1;
+    if (NXDN.t < 0) NXDN.t += 1;
+  }
+
+  const s = NXDN_segment();
+  const a = s.a, b = s.b, f = s.f;
+
+  // Lerped colors into preallocated temps (no per-frame allocation).
+  NXDN_tmpTop.copy(a.cTop).lerp(b.cTop, f);
+  NXDN_tmpBottom.copy(a.cBottom).lerp(b.cBottom, f);
+  NXDN_tmpFog.copy(a.cFog).lerp(b.cFog, f);
+  NXDN_tmpHemiSky.copy(a.cHemiSky).lerp(b.cHemiSky, f);
+  NXDN_tmpHemiGround.copy(a.cHemiGround).lerp(b.cHemiGround, f);
+  NXDN_tmpSun.copy(a.cSun).lerp(b.cSun, f);
+
+  const hemiI = lerp(a.hemiI, b.hemiI, f);
+  const sunI = lerp(a.sunI, b.sunI, f);
+  const dark = lerp(a.dark, b.dark, f);
+  const ang = lerp(a.sunAng, b.sunAng, f);
+  const elev = Math.sin(ang); // -1 (midnight) .. 1 (noon)
+
+  NXDN.sunElev = elev;
+  NXDN.darkness = dark;
+  // NOTE (coordinator): do NOT mirror into G.time — G.time is the game's
+  // elapsed-seconds clock used by animations; overwriting it breaks them.
+
+  // --- Hemisphere light ---
+  if (typeof hemi !== 'undefined' && hemi) {
+    hemi.intensity = hemiI;
+    if (hemi.color) hemi.color.copy(NXDN_tmpHemiSky);
+    if (hemi.groundColor) hemi.groundColor.copy(NXDN_tmpHemiGround);
+  }
+
+  // --- Sun (directional) light: orbit around scene center, radius ~120 ---
+  if (typeof sunLight !== 'undefined' && sunLight) {
+    sunLight.intensity = sunI;
+    if (sunLight.color) sunLight.color.copy(NXDN_tmpSun);
+    if (sunLight.position) {
+      sunLight.position.set(Math.cos(ang) * 120, Math.max(elev, -0.25) * 120, 45);
+    }
+  }
+
+  // --- Fog ---
+  if (typeof scene !== 'undefined' && scene && scene.fog && scene.fog.color) {
+    scene.fog.color.copy(NXDN_tmpFog);
+  }
+
+  // --- Sky dome colors for the coordinator (flag only on material change) ---
+  const topHex = NXDN_tmpTop.getHex();
+  const botHex = NXDN_tmpBottom.getHex();
+  if (topHex !== NXDN_lastSkyTopHex || botHex !== NXDN_lastSkyBotHex) {
+    NXDN_lastSkyTopHex = topHex;
+    NXDN_lastSkyBotHex = botHex;
+    NXDN.sky.top = '#' + NXDN_tmpTop.getHexString();
+    NXDN.sky.bottom = '#' + NXDN_tmpBottom.getHexString();
+    NXDN.skyDirty = true;
+  }
+}
+
+/** Bengali phase name for the current time of day (HUD / settings panel). */
+function NXDN_phaseName() {
+  const t = NXDN.t;
+  if (t < 0.21) return 'রাত';
+  if (t < 0.29) return 'ভোর';
+  if (t < 0.42) return 'সকাল';
+  if (t < 0.58) return 'দুপুর';
+  if (t < 0.71) return 'বিকেল';
+  if (t < 0.79) return 'সন্ধ্যা';
+  return 'রাত';
+}
+
+/** True at night (sun at/below horizon) — e.g. zombie aggression hook. */
+function NXDN_isNight() {
+  return NXDN.sunElev <= 0.05;
+}
+
+/** Set the time of day directly (0..1, wrapped). For testing/debug/UI. */
+function NXDN_setTime(t01) {
+  let v = Number(t01);
+  if (!isFinite(v)) return;
+  v = v % 1;
+  if (v < 0) v += 1;
+  NXDN.t = v;
+  NXDN_update(0); // apply immediately without advancing
+}
+
+/* ============================================================
+   NEXUS PHASE 2 — CORE (coordinator-authored snippet)
+   Pasted into index.html after the v2 sections, before the closing script tag.
+   Depends on existing globals: G, player, zombies, WEAPONS, W, GLOO,
+   BR, AU, toast, setPrompt/currentPrompt (v2 prompt system is
+   single-slot: updatePrompt overwrites it every 0.15s — so NX uses
+   its OWN prompt handling inside nxUpdate, called after updatePrompt,
+   by directly managing #promptBtn through NX.setNxPrompt which the
+   v2 updatePrompt wrapper respects via window.__nxPromptLock).
+   Data comes from content-data.js (NXD_NPCS/NXD_QUESTS/NXD_SHOP/
+   NXD_ITEMS/NXD_LOCATIONS) with built-in fallbacks if absent.
+   Settings/day-night come from settings-daynight.js (NXSET_/NXDN_).
+   ============================================================ */
+
+/* ================= NEXUS PHASE 2: STATE ================= */
+const NX = {
+  level: 1, xp: 0, coins: 250,
+  stats: { dmgMul: 1, defMul: 1 },        // derived from level + armor + upgrades
+  armorTier: 0,                            // 0 none, 1/2/3 armor items (equipment slot)
+  weaponUpg: {},                           // weaponIdx -> upgrade level (0..3)
+  inv: {},                                 // itemId -> count (stackable consumables/materials)
+  quests: {},                              // questId -> {state:'active'|'done', progress:n}
+  questDone: {},                           // questId -> true
+  discovered: {},                          // locationId -> true
+  killsTotal: 0,                           // lifetime (for quest progress snapshots)
+  vehKills: 0, spellKills: 0, maxWave: 0,
+  armorUpg: 0,
+  owned: {0:true, 1:true},                 // weapon ownership (shop); all weapons stay equippable (v2 behaviour preserved) — owned ones can be upgraded
+  speedBoostT: 0, speedBoostMul: 1,
+  glooUsed: 0,
+  driveDist: 0,
+  activeQuestId: null,
+  slot: 0,                                 // current save slot (0 = legacy autosave)
+  settingsOpen: false,
+};
+/* XP curve (content pack table, authoritative): XP needed to advance
+   FROM level L to L+1. Beyond the table it grows ~16% per level. */
+const NX_XP_TABLE = [150,200,270,360,470,600,750,920,1130,1350,1600,1880,2190,2530];
+function nxXpNext(level){
+  if(level <= NX_XP_TABLE.length) return NX_XP_TABLE[level-1];
+  return Math.round(NX_XP_TABLE[NX_XP_TABLE.length-1] * Math.pow(1.16, level - NX_XP_TABLE.length));
+}
+function nxDeriveStats(){
+  const L = NX.level;
+  player.maxHp  = 450 + (L-1)*20;
+  player.maxMp  = 120 + (L-1)*8;
+  NX.staminaMax = 100 + (L-1)*5;
+  NX.stats.magicMul = 1 + (L-1)*0.04;                       // magic damage upgrade path
+  NX.stats.gunMul   = 1 + (L-1)*0.02;                       // gun damage from levels
+  NX.stats.defMul   = Math.max(0.5, 1 - (L-1)*0.01 - NX.armorTier*0.09 - (NX.armorUpg||0)*0.02);
+  NX.speedMul       = Math.min(1.15, 1 + (L-1)*0.015);      // movement speed upgrade path
+}
+function nxAddXP(n, why){
+  if(n <= 0) return;
+  NX.xp += n;
+  let leveled = false;
+  while(NX.xp >= nxXpNext(NX.level)){
+    NX.xp -= nxXpNext(NX.level);
+    NX.level++; leveled = true;
+  }
+  if(leveled){
+    nxDeriveStats();
+    player.hp = Math.min(player.maxHp, player.hp + 90);
+    player.mp = player.maxMp;
+    toast('⭐ LEVEL UP! Level ' + NX.level, 'HP/MP বেড়েছে, পাওয়ার বেড়েছে!');
+    AU.unlock();
+    burst(player.pos.x, player.pos.y + 1.6, player.pos.z, 0xffd76a, 26, 5);
+    nxHudDirty = true;
+  }
+  if(why) nxFloatText('+' + n + ' XP', '#9adcff');
+  nxHudDirty = true;
+}
+function nxAddCoins(n, why){
+  NX.coins = Math.max(0, NX.coins + n);
+  if(why && n > 0) nxFloatText('+' + n + ' 🪙', '#ffd76a');
+  if(why && n < 0) nxFloatText(n + ' 🪙', '#ff9a8a');
+  nxHudDirty = true;
+}
+/* floating reward text reuses the toast sub-line area via a small queue */
+let nxFloatTimer = 0;
+function nxFloatText(txt, color){
+  const el = document.getElementById('nxFloat');
+  if(!el) return;
+  el.textContent = txt; el.style.color = color || '#fff'; el.style.opacity = 1;
+  nxFloatTimer = 1.4;
+}
+
+/* ================= NEXUS PHASE 2: ITEMS (fallback defs) ================= */
+const NX_ITEMS = (typeof NXD_ITEMS !== 'undefined') ? NXD_ITEMS : [
+  {id:'bandage', name:'ব্যান্ডেজ', category:'consumable', icon:'🩹', desc:'+60 HP', sellPrice:12, stackMax:20, effect:{hp:60}},
+  {id:'medkit', name:'মেডকিট', category:'consumable', icon:'🧰', desc:'+160 HP', sellPrice:30, stackMax:10, effect:{hp:160}},
+  {id:'mana', name:'মানা পোশন', category:'consumable', icon:'🧪', desc:'+80 MP', sellPrice:14, stackMax:20, effect:{mp:80}},
+  {id:'energy', name:'এনার্জি ড্রিংক', category:'consumable', icon:'🥤', desc:'স্ট্যামিনা ফুল', sellPrice:10, stackMax:20, effect:{stamina:100}},
+  {id:'fang', name:'জম্বির দাঁত', category:'material', icon:'🦷', desc:'জম্বি থেকে পাওয়া — বিক্রি করা যায়', sellPrice:18, stackMax:99},
+  {id:'oldcoin', name:'পুরনো সোনার কয়েন', category:'material', icon:'🪙', desc:'ট্রেজার! ভালো দামে বিক্রি হয়', sellPrice:120, stackMax:99},
+  {id:'supply', name:'সাপ্লাই প্যাক', category:'quest', icon:'📦', desc:'কোয়েস্টের জিনিস', sellPrice:0, stackMax:99},
+];
+function nxItemDef(id){ return NX_ITEMS.find(i => i.id === id); }
+function nxInvAdd(id, n){
+  const def = nxItemDef(id); if(!def) return false;
+  const cur = NX.inv[id] || 0;
+  const cap = Math.min(def.stackMax, NX.invCap);
+  if(cur >= cap){ toast('🎒 ব্যাগ ভর্তি!', 'জায়গা নেই — কিছু বিক্রি বা ব্যবহার করো'); return false; }
+  NX.inv[id] = Math.min(cap, cur + (n || 1));
+  nxHudDirty = true;
+  return true;
+}
+function nxInvRemove(id, n){
+  const cur = NX.inv[id] || 0;
+  if(cur < (n || 1)) return false;
+  NX.inv[id] = cur - (n || 1);
+  if(NX.inv[id] <= 0) delete NX.inv[id];
+  nxHudDirty = true;
+  return true;
+}
+NX.invCap = 99; // per-stack cap comes from item def; total distinct stacks capped in UI by stackMax
+function nxInvCount(id){ return NX.inv[id] || 0; }
+/* NXD_ITEMS uses effect:{type:'heal'|'mana'|'speed'|'ammo'|'armor'|'none', amount, sec, heal, tier} */
+function nxUseItem(id){
+  const def = nxItemDef(id); if(!def || !def.effect || def.effect.type === 'none') { toast('ব্যবহার করা যাবে না', def ? def.name : ''); return false; }
+  if(!nxInvRemove(id, 1)) return false;
+  const e = def.effect;
+  if(e.type === 'heal' || e.heal) { player.hp = Math.min(player.maxHp, player.hp + (e.amount || e.heal || 0)); $('healFlash').style.opacity = 1; }
+  if(e.type === 'mana') player.mp = Math.min(player.maxMp, player.mp + (e.amount || 0));
+  if(e.type === 'speed') { NX.speedBoostT = e.sec || 10; NX.speedBoostMul = e.amount || 1.3; if(e.heal) player.hp = Math.min(player.maxHp, player.hp + e.heal); }
+  if(e.type === 'ammo') { const w = WEAPONS[W.idx]; if(w && !w.magic){ w.ammoNow = w.mag; W.reloading = 0; updAmmo(); } }
+  if(e.type === 'armor') { NX.armorTier = Math.max(NX.armorTier, e.tier || 1); nxDeriveStats(); }
+  AU.waveClear();
+  toast(def.icon + ' ' + def.name + ' ব্যবহার হয়েছে', '');
+  nxHudDirty = true;
+  return true;
+}
+
+/* ---- extra collectible items (from Phase 2 content pack §4) ---- */
+[
+  {id:'shell', name:'ঝিনুক (Shell)', category:'material', icon:'🐚', desc:'পুকুরপাড়ে পাওয়া যায় — বিক্রি করা যায়', sellPrice:8, stackMax:99, effect:{type:'none'}},
+  {id:'broken_phone', name:'ভাঙা মোবাইল (Broken Phone)', category:'material', icon:'📱', desc:'ভাঙা হলেও পার্টসের দাম আছে', sellPrice:25, stackMax:20, effect:{type:'none'}},
+  {id:'copper_pot', name:'তামার বাসন (Copper Pot)', category:'material', icon:'🍯', desc:'পুরনো তামার বাসন, ভালো দামে বিক্রি হয়', sellPrice:40, stackMax:10, effect:{type:'none'}},
+  {id:'gold_ring', name:'সোনার আংটি (Gold Ring)', category:'material', icon:'💍', desc:'দুর্লভ! সোনার আংটি', sellPrice:80, stackMax:10, effect:{type:'none'}},
+  {id:'glowing_stone', name:'জ্বলন্ত পাথর (Glowing Stone)', category:'material', icon:'🔮', desc:'রাতে জ্বলজ্বল করে — রহস্যময় পাথর', sellPrice:120, stackMax:5, effect:{type:'none'}},
+  {id:'magic_crystal', name:'জাদুর স্ফটিক (Magic Crystal)', category:'material', icon:'💠', desc:'খুব দুর্লভ জাদুর স্ফটিক', sellPrice:150, stackMax:5, effect:{type:'none'}},
+  {id:'old_diary', name:'পুরনো ডায়েরি (Old Diary)', category:'quest', icon:'📖', desc:'ঘরের ভিতরে পাওয়া রহস্যময় ডায়েরি', sellPrice:0, stackMax:1, effect:{type:'none'}},
+].forEach(it=>{ if(!nxItemDef(it.id)) NX_ITEMS.push(it); });
+
+/* ================= NEXUS PHASE 2: QUESTS ================= */
+const NX_QUESTS = ((typeof NXD_QUESTS !== 'undefined') ? NXD_QUESTS.slice() : []);
+[
+  { id:'q_main_magic_path', title:'জাদুর পথ', desc:'করিম চাচার পরীক্ষা: ম্যাজিক (Fireball/Bolt) দিয়ে ১০টা জম্বি মারো।', category:'main',
+    giverNpcId:'npc_elder_rahim', objective:{type:'spellKill', target:'zombie', count:10}, reward:{xp:200, coins:120}, prereq:'q_main_first_blood' },
+  { id:'q_side_road_clear', title:'রাস্তা পরিষ্কার', desc:'বাবুল ড্রাইভারের চ্যালেঞ্জ: গাড়ি দিয়ে ৮টা জম্বি চাপা দাও।', category:'side',
+    giverNpcId:'npc_driver_babul', objective:{type:'vehicleKill', target:'zombie', count:8}, reward:{xp:130, coins:90}, prereq:null },
+  { id:'q_special_br_trial', title:'BR ট্রায়াল', desc:'বিশেষ মিশন: Battle Royale মোডে Top 5-এর মধ্যে পৌঁছাও।', category:'special',
+    giverNpcId:'npc_healer_fatema', objective:{type:'brTop5', target:'br', count:5}, reward:{xp:300, coins:200}, prereq:null },
+  { id:'q_main_house_secret', title:'ঘরের রহস্য', desc:'সুইচ টিপে ঘরে ঢুকে পুরনো ডায়েরিটা সংগ্রহ করো।', category:'main',
+    giverNpcId:'npc_elder_rahim', objective:{type:'collect', target:'old_diary', count:1}, reward:{xp:180, coins:100}, prereq:'q_main_wave_guard' },
+].forEach(q=>{ if(!NX_QUESTS.find(x=>x.id===q.id)) NX_QUESTS.push(q); });
+function nxQuestDef(id){ return NX_QUESTS.find(q=>q.id===id); }
+function nxQuestAvailable(q){
+  if(NX.questDone[q.id] || NX.quests[q.id]) return false;
+  if(q.prereq && !NX.questDone[q.prereq]) return false;
+  return true;
+}
+function nxAcceptQuest(id){
+  const q = nxQuestDef(id); if(!q || !nxQuestAvailable(q)) return false;
+  NX.quests[id] = { progress: 0, baseKills: NX.killsTotal, baseVeh: NX.vehKills, baseSpell: NX.spellKills };
+  if(!NX.activeQuestId) NX.activeQuestId = id;
+  toast('📜 নতুন কোয়েস্ট!', q.title);
+  AU.unlock();
+  nxHudDirty = true;
+  return true;
+}
+function nxQuestProgress(q){
+  const st = NX.quests[q.id]; if(!st) return 0;
+  const o = q.objective;
+  switch(o.type){
+    case 'kill': return Math.min(o.count, NX.killsTotal - st.baseKills);       // kills since accepting
+    case 'killCount': return Math.min(o.count, NX.killsTotal);                 // lifetime total ("মোট")
+    case 'vehicleKill': return Math.min(o.count, NX.vehKills - st.baseVeh);
+    case 'spellKill': return Math.min(o.count, NX.spellKills - st.baseSpell);
+    case 'wave': return Math.min(o.count, Math.max(G.wave, NX.maxWave));
+    case 'visit': return NX.discovered[o.target] ? 1 : 0;
+    case 'collect': return Math.min(o.count, nxInvCount(o.target));
+    case 'talk': return st.talked ? 1 : 0;
+    case 'brTop5': return st.brDone ? 1 : 0;
+  }
+  return 0;
+}
+function nxCheckQuests(){
+  let changed = false;
+  for(const id in NX.quests){
+    const q = nxQuestDef(id); if(!q) continue;
+    const p = nxQuestProgress(q);
+    if(p !== NX.quests[id].progress){ NX.quests[id].progress = p; changed = true; }
+    if(p >= q.objective.count){
+      // complete!
+      if(q.objective.type === 'collect' && q.objective.target !== 'old_diary') nxInvRemove(q.objective.target, q.objective.count);
+      if(q.objective.type === 'collect' && q.objective.target === 'old_diary') nxInvRemove('old_diary', 1);
+      delete NX.quests[id];
+      NX.questDone[id] = true;
+      if(NX.activeQuestId === id) NX.activeQuestId = Object.keys(NX.quests)[0] || null;
+      toast('✅ কোয়েস্ট শেষ!', q.title + ' — +' + q.reward.xp + ' XP, +' + q.reward.coins + ' 🪙');
+      AU.waveClear();
+      nxAddXP(q.reward.xp); nxAddCoins(q.reward.coins);
+      changed = true;
+    }
+  }
+  if(changed) nxHudDirty = true;
+}
+
+/* ================= NEXUS PHASE 2: NPCs ================= */
+const NX_NPC_DEFS = (typeof NXD_NPCS !== 'undefined') ? NXD_NPCS : [];
+const NX_NPCS = [];   // {def, group, nameSprite, phase}
+function nxNameSprite(text){
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
+  const c = cv.getContext('2d');
+  c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(56, 14, 400, 66);
+  c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = '#ffe9a8'; c.fillText(text, 256, 48);
+  const tex = new THREE.CanvasTexture(cv);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  sp.scale.set(3.4, 0.64, 1); sp.position.y = 2.85;
+  return sp;
+}
+function nxBuildNPC(def){
+  const g = new THREE.Group();
+  const shirt = new THREE.MeshLambertMaterial({ color: def.shirt });
+  const skin = new THREE.MeshLambertMaterial({ color: def.skin });
+  const pants = new THREE.MeshLambertMaterial({ color: def.pants });
+  const legGeo = new THREE.BoxGeometry(0.26, 0.8, 0.3);
+  const legL = new THREE.Mesh(legGeo, pants); legL.position.set(-0.15, 0.4, 0); g.add(legL);
+  const legR = new THREE.Mesh(legGeo, pants); legR.position.set(0.15, 0.4, 0); g.add(legR);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.85, 0.38), shirt); torso.position.y = 1.22; g.add(torso);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.46), skin); head.position.y = 1.9; g.add(head);
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0x14100c });
+  [-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.02), eyeM); e.position.set(s * 0.1, 1.92, 0.24); g.add(e); });
+  if(def.hatColor !== null && def.hatColor !== undefined){
+    const hat = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.16, 0.54), new THREE.MeshLambertMaterial({ color: def.hatColor }));
+    hat.position.y = 2.2; g.add(hat);
+  }
+  const armGeo = new THREE.BoxGeometry(0.19, 0.7, 0.19);
+  const armL = new THREE.Mesh(armGeo, shirt); armL.position.set(-0.44, 1.25, 0); g.add(armL);
+  const armR = new THREE.Mesh(armGeo, shirt); armR.position.set(0.44, 1.25, 0); g.add(armR);
+  if(def.role === 'trader'){
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 0.9), MATS.wood);
+    crate.position.set(1.1, 0.3, 0.4); g.add(crate);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.4, 0.08), new THREE.MeshLambertMaterial({ color: 0xffd76a }));
+    sign.position.set(1.1, 1.5, 0.4); g.add(sign);
+  }
+  const shortName = def.name.split('(')[0].trim();
+  g.add(nxNameSprite(shortName));
+  g.add(blobShadow(0.6));
+  g.position.set(def.x, heightAt(def.x, def.z), def.z);
+  g.rotation.y = Math.atan2(-def.x, -def.z); // face roughly toward plaza centre
+  scene.add(g);
+  circleColliders.push({ x: def.x, z: def.z, r: 0.55 });
+  const npc = { def, group: g, phase: rand(0, TAU), lineIdx: 0 };
+  NX_NPCS.push(npc);
+  return npc;
+}
+NX_NPC_DEFS.forEach(nxBuildNPC);
+function nxNearestNPC(maxD){
+  let best = null, bd = maxD || 3.4;
+  for(const n of NX_NPCS){
+    if(BR.active) return null;
+    const d = Math.hypot(n.group.position.x - player.pos.x, n.group.position.z - player.pos.z);
+    if(d < bd){ bd = d; best = n; }
+  }
+  return best;
+}
+/* talk objective hook */
+function nxOnTalk(npc){
+  for(const id in NX.quests){
+    const q = nxQuestDef(id);
+    if(q && q.objective.type === 'talk' && q.objective.target === npc.def.id) NX.quests[id].talked = true;
+  }
+  nxCheckQuests();
+}
+
+/* ================= NEXUS PHASE 2: SHOP ================= */
+const NX_SHOP = (typeof NXD_SHOP !== 'undefined') ? NXD_SHOP : [];
+function nxShopBuy(itemId){
+  const it = NX_SHOP.find(s => s.id === itemId);
+  if(!it) return { ok: false, reason: 'no_item' };
+  if(NX.coins < it.price){ toast('কয়েন কম আছে! 😢', it.name + ' কিনতে ' + it.price + ' 🪙 লাগবে'); AU.tone('square', 300, 200, 0.1, 0.1); return { ok: false, reason: 'funds' }; }
+  if(it.kind === 'weapon'){
+    if(NX.owned[it.weaponIdx]){ toast('আগে থেকেই আছে', WEAPONS[it.weaponIdx].name + ' — আপগ্রেড করো'); return { ok: false, reason: 'owned' }; }
+    NX.coins -= it.price; NX.owned[it.weaponIdx] = true;
+    toast('🔫 নতুন অস্ত্র!', WEAPONS[it.weaponIdx].name + ' আনলক হয়েছে (+15% ড্যামেজ)');
+    AU.unlock(); nxHudDirty = true;
+    return { ok: true };
+  }
+  if(it.kind === 'armor'){
+    const tier = it.id.endsWith('_3') ? 3 : it.id.endsWith('_2') ? 2 : 1;
+    if(NX.armorTier >= tier){ toast('আগে থেকেই ভালো আর্মর আছে', ''); return { ok: false, reason: 'owned' }; }
+    NX.coins -= it.price; NX.armorTier = tier;
+    const invId = tier === 3 ? 'armor_magic' : tier === 2 ? 'armor_iron' : 'armor_leather';
+    nxInvAdd(invId, 1);
+    nxDeriveStats();
+    toast('🛡️ আর্মর কেনা হয়েছে!', it.name);
+    AU.unlock(); nxHudDirty = true;
+    return { ok: true };
+  }
+  // consumables -> inventory items
+  const invMap = { shop_bandage:'bandage', shop_medkit:'medkit', shop_mana_potion:'mana_potion', shop_energy_drink:'energy_drink', shop_ammo_pack:'ammo_pack' };
+  const invId = invMap[it.id];
+  if(invId){
+    if(!nxInvAdd(invId, 1)){ return { ok: false, reason: 'full' }; }
+    NX.coins -= it.price;
+    toast('🎒 ব্যাগে যোগ হয়েছে', it.name);
+    AU.tone('square', 700, 900, 0.08, 0.1); nxHudDirty = true;
+    return { ok: true };
+  }
+  return { ok: false, reason: 'bad_kind' };
+}
+function nxSellItem(id, all){
+  const def = nxItemDef(id); if(!def || !def.sellPrice) return { ok: false, reason: 'unsellable' };
+  const n = all ? nxInvCount(id) : 1;
+  if(n <= 0 || !nxInvRemove(id, n)) return { ok: false, reason: 'none' };
+  const gain = def.sellPrice * n;
+  nxAddCoins(gain);
+  toast('💰 বিক্রি হয়েছে', def.name + ' ×' + n + ' → +' + gain + ' 🪙');
+  return { ok: true, gain };
+}
+function nxUpgradeCost(kind){
+  if(kind === 'weapon'){ const lvl = NX.weaponUpg[W.idx] || 0; return lvl >= 5 ? null : Math.round(200 * Math.pow(1.8, lvl)); }
+  return NX.armorUpg >= 5 ? null : Math.round(180 * Math.pow(1.8, NX.armorUpg));
+}
+function nxUpgrade(kind){
+  const cost = nxUpgradeCost(kind);
+  if(cost === null){ toast('সর্বোচ্চ লেভেল!', 'আর আপগ্রেড হবে না'); return { ok: false, reason: 'max' }; }
+  if(NX.coins < cost){ toast('কয়েন কম আছে! 😢', 'আপগ্রেডে ' + cost + ' 🪙 লাগবে'); return { ok: false, reason: 'funds' }; }
+  NX.coins -= cost;
+  if(kind === 'weapon'){ NX.weaponUpg[W.idx] = (NX.weaponUpg[W.idx] || 0) + 1; toast('⚔️ অস্ত্র আপগ্রেড!', WEAPONS[W.idx].name + ' Lv' + NX.weaponUpg[W.idx] + ' (+15% ড্যামেজ)'); }
+  else { NX.armorUpg++; nxDeriveStats(); toast('🛡️ আর্মর আপগ্রেড!', 'আর্মর Lv' + NX.armorUpg + ' — ড্যামেজ আরও কম লাগবে'); }
+  AU.unlock(); nxHudDirty = true;
+  return { ok: true };
+}
+
+/* ================= NEXUS PHASE 2: DROPS & TREASURE ================= */
+const NX_TREASURE_SPOTS = [
+  { x: 24, z: -38 }, { x: -20, z: 10 }, { x: -14, z: 30 },
+  { x: 60, z: 40 }, { x: -60, z: -30 }, { x: 46, z: 16 },
+];
+const NX_TREASURES = []; // {group, x, z, active}
+(function nxBuildTreasures(){
+  for(const s of NX_TREASURE_SPOTS){
+    const g = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55),
+      new THREE.MeshLambertMaterial({ color: 0xffd76a, emissive: 0x443300 }));
+    g.add(box);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd76a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glow.scale.set(2.4, 2.4, 1); g.add(glow);
+    g.position.set(s.x, heightAt(s.x, s.z) + 0.8, s.z);
+    scene.add(g);
+    NX_TREASURES.push({ group: g, x: s.x, z: s.z, active: true, phase: rand(0, TAU) });
+  }
+})();
+function nxRespawnTreasures(){ NX_TREASURES.forEach(t => { t.active = true; t.group.visible = true; }); }
+const NX_TREASURE_LOOT = ['shell', 'old_coin', 'broken_phone', 'copper_pot', 'shell', 'old_coin', 'gold_ring'];
+function nxPickupTreasure(t){
+  t.active = false; t.group.visible = false;
+  let itemId;
+  const suppliesActive = !!NX.quests['q_collect_supplies'];
+  if(suppliesActive && Math.random() < 0.45) itemId = 'supply_crate';
+  else if(typeof NXDN_isNight === 'function' && NXDN_isNight() && Math.random() < 0.3) itemId = 'glowing_stone';
+  else itemId = NX_TREASURE_LOOT[randi(0, NX_TREASURE_LOOT.length - 1)];
+  const def = nxItemDef(itemId);
+  if(nxInvAdd(itemId, 1)){
+    toast('✨ ট্রেজার পেয়েছো!', (def ? def.icon + ' ' + def.name : itemId));
+    if(!NX['found_' + itemId]){ NX['found_' + itemId] = true; nxAddXP(15); }
+    AU.unlock();
+  }
+  nxCheckQuests();
+}
+function nxZombieDrop(){
+  // called on every survival zombie kill
+  const r = Math.random();
+  if(r < 0.20) nxInvAdd('zombie_fang', 1);
+  else if(r < 0.26) nxInvAdd('old_coin', 1);
+  else if(r < 0.28) nxInvAdd('shell', 1);
+  if(G.wave >= 5 && Math.random() < 0.03) { nxInvAdd('magic_crystal', 1); toast('💠 জাদুর স্ফটিক!', 'দুর্লভ জিনিস পেয়েছো'); }
+  if(NX.quests['q_collect_supplies'] && Math.random() < 0.10) nxInvAdd('supply_crate', 1);
+}
+
+/* ================= NEXUS PHASE 2: DISCOVERY ================= */
+const NX_LOCATIONS = (typeof NXD_LOCATIONS !== 'undefined') ? NXD_LOCATIONS : [];
+let nxDiscTimer = 0;
+function nxCheckDiscovery(dt){
+  nxDiscTimer -= dt; if(nxDiscTimer > 0) return; nxDiscTimer = 0.35;
+  if(BR.active) return;
+  for(const loc of NX_LOCATIONS){
+    if(NX.discovered[loc.id]) continue;
+    if(Math.hypot(player.pos.x - loc.x, player.pos.z - loc.z) < loc.radius){
+      NX.discovered[loc.id] = true;
+      toast('🗺️ নতুন জায়গা আবিষ্কার!', loc.name + ' — +25 XP, +40 🪙');
+      nxAddXP(25); nxAddCoins(40);
+      AU.unlock();
+      nxCheckQuests();
+    }
+  }
+  // treasure proximity pickup
+  if(G.mode === 'foot'){
+    for(const t of NX_TREASURES){
+      if(t.active && Math.hypot(t.x - player.pos.x, t.z - player.pos.z) < 2.0) nxPickupTreasure(t);
+    }
+  }
+}
+
+/* ================= NEXUS PHASE 2: UI ================= */
+let nxHudDirty = true;
+(function nxInjectCSS(){
+  const st = document.createElement('style');
+  st.textContent = `
+  #nxBar .bar>div{background:linear-gradient(90deg,#b45ce0,#e09aff)}
+  #nxLvl{font-size:11px;font-weight:800;color:#e9c9ff;text-shadow:0 1px 3px #000;letter-spacing:.6px}
+  #nxQuestTracker{position:absolute;left:12px;top:calc(158px + env(safe-area-inset-top));max-width:62vw;z-index:21;
+    background:rgba(0,0,0,.55);border:1.5px solid rgba(255,215,106,.6);border-radius:10px;padding:5px 10px;color:#ffe9d2;
+    font-size:12px;font-weight:700;line-height:1.4;pointer-events:none}
+  #nxQuestTracker b{color:#ffd76a}
+  #nxFloat{position:absolute;top:34%;left:50%;transform:translateX(-50%);font-size:clamp(18px,5vw,26px);font-weight:900;
+    text-shadow:0 2px 5px #000;opacity:0;transition:opacity .3s;pointer-events:none;z-index:22}
+  #nxMenuBtn{position:absolute;z-index:26;right:12px;top:46%;width:52px;height:52px;border-radius:14px;pointer-events:auto;
+    border:1.5px solid rgba(255,255,255,.55);background:rgba(0,0,0,.55);color:#fff;font-size:21px;cursor:pointer}
+  #nxOverlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+    background:rgba(8,4,2,.72);padding:14px}
+  #nxPanel{background:linear-gradient(180deg,#2b1a10,#1a0f08);border:2px solid rgba(255,176,58,.65);border-radius:18px;
+    color:#ffe9d2;width:min(560px,94vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+  #nxPanelHead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px;border-bottom:1px solid rgba(255,176,58,.3)}
+  #nxPanelTitle{font-size:20px;font-weight:900;color:#ffd76a}
+  #nxPanelClose{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.4);color:#fff;font-size:18px;cursor:pointer}
+  #nxPanelBody{padding:12px 16px 16px;overflow-y:auto;font-size:14.5px;line-height:1.55}
+  .nxBtn{display:block;width:100%;margin:7px 0;padding:13px 14px;border-radius:12px;border:1.5px solid rgba(255,176,58,.55);
+    background:rgba(255,150,50,.12);color:#ffe9d2;font-size:16px;font-weight:800;cursor:pointer;text-align:left;min-height:50px}
+  .nxBtn:active{transform:scale(.98)}
+  .nxBtn:disabled{opacity:.45}
+  .nxBtn.small{padding:9px 12px;font-size:14px;min-height:44px;width:auto;display:inline-block;margin:4px 4px 4px 0}
+  .nxRow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;margin:6px 0;
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);border-radius:12px}
+  .nxRow .nm{font-weight:800}
+  .nxRow .ds{font-size:12.5px;color:#e8c9a8;font-weight:400}
+  .nxPrice{color:#ffd76a;font-weight:900;white-space:nowrap}
+  .nxTag{display:inline-block;padding:1px 8px;border-radius:999px;background:rgba(255,176,58,.25);color:#ffd76a;font-size:11px;font-weight:800;margin-right:6px}
+  .nxDlgLine{font-size:16px;margin:8px 0}
+  #btnCol .actbtn{transform:scale(var(--nxbtns,1));opacity:var(--nxbtno,1)}
+  #btnCol .actbtn:active{transform:scale(calc(var(--nxbtns,1)*0.93))}
+  @media (max-width:600px){ #nxQuestTracker{top:calc(224px + env(safe-area-inset-top));max-width:56vw;font-size:11px}
+    #banner{top:calc(152px + env(safe-area-inset-top))} }
+  `;
+  document.head.appendChild(st);
+})();
+/* HUD additions: XP bar inside #bars, coins in #scoreBox, tracker, float, menu btn */
+(function nxBuildHUD(){
+  const bars = $('bars');
+  const wrap = document.createElement('div');
+  wrap.className = 'barwrap'; wrap.id = 'nxBar';
+  wrap.innerHTML = '<div class="barlabel"><span id="nxLvl">⭐ LV 1</span><span id="nxXpNum">0/150 XP</span></div>' +
+    '<div class="bar" style="height:9px"><div id="nxXpFill" style="width:0%;height:100%;border-radius:6px;background:linear-gradient(90deg,#b45ce0,#e09aff);transition:width .25s ease"></div></div>';
+  bars.appendChild(wrap);
+  const sb = $('scoreBox');
+  const cd = document.createElement('div');
+  cd.innerHTML = 'কয়েন <span id="nxCoinNum">0</span> 🪙';
+  sb.appendChild(cd);
+  const hud = $('hud');
+  const tr = document.createElement('div'); tr.id = 'nxQuestTracker'; tr.className = 'hidden'; hud.appendChild(tr);
+  const fl = document.createElement('div'); fl.id = 'nxFloat'; hud.appendChild(fl);
+  const mb = document.createElement('button'); mb.id = 'nxMenuBtn'; mb.textContent = '☰'; mb.setAttribute('aria-label', 'Menu');
+  mb.addEventListener('click', e => { e.stopPropagation(); nxOpenPanel('menu'); });
+  hud.appendChild(mb);
+})();
+function nxRefreshHUD(){
+  if(!nxHudDirty) return; nxHudDirty = false;
+  const need = nxXpNext(NX.level);
+  setText('nxLvl', '⭐ LV ' + NX.level);
+  setText('nxXpNum', NX.xp + '/' + need + ' XP');
+  const f = $('nxXpFill'); if(f) f.style.width = clamp(NX.xp / need * 100, 0, 100) + '%';
+  setText('nxCoinNum', '' + NX.coins);
+  const tr = $('nxQuestTracker');
+  if(NX.activeQuestId && NX.quests[NX.activeQuestId]){
+    const q = nxQuestDef(NX.activeQuestId);
+    tr.classList.remove('hidden');
+    tr.innerHTML = '📜 <b>' + q.title + '</b> — ' + NX.quests[NX.activeQuestId].progress + '/' + q.objective.count;
+  } else tr.classList.add('hidden');
+}
+/* ---------- panel shell ---------- */
+(function nxBuildOverlay(){
+  const ov = document.createElement('div');
+  ov.id = 'nxOverlay'; ov.className = 'hidden';
+  ov.innerHTML = '<div id="nxPanel"><div id="nxPanelHead"><div id="nxPanelTitle"></div>' +
+    '<button id="nxPanelClose">✖</button></div><div id="nxPanelBody"></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click', e => { if(e.target === ov) nxClosePanel(); });
+  $('nxPanelClose').addEventListener('click', () => nxClosePanel());
+})();
+NX.uiOpen = false; NX.wasPlaying = false; NX.panel = null; NX.talkNpc = null;
+function nxOpenPanel(view, arg){
+  NX.uiOpen = true; NX.panel = view;
+  if(G.state === 'playing'){ NX.wasPlaying = true; G.state = 'paused'; $('pauseScreen').classList.add('hidden'); }
+  $('nxOverlay').classList.remove('hidden');
+  nxRenderPanel(view, arg);
+}
+function nxClosePanel(){
+  NX.uiOpen = false; NX.panel = null; NX.talkNpc = null;
+  $('nxOverlay').classList.add('hidden');
+  if(NX.wasPlaying && G.state === 'paused'){ G.state = 'playing'; NX.wasPlaying = false; }
+}
+function nxSetTitle(t){ $('nxPanelTitle').textContent = t; }
+function nxRenderPanel(view, arg){
+  const body = $('nxPanelBody');
+  if(view === 'menu'){
+    nxSetTitle('☰ মেনু — Zombie Magic World');
+    body.innerHTML =
+      '<button class="nxBtn" data-nx="stats">👤 ক্যারেক্টার স্ট্যাট (Lv ' + NX.level + ')</button>' +
+      '<button class="nxBtn" data-nx="journal">📜 কোয়েস্ট জার্নাল</button>' +
+      '<button class="nxBtn" data-nx="inv">🎒 ব্যাকপ্যাক</button>' +
+      '<button class="nxBtn" data-nx="saves">💾 সেভ স্লট</button>' +
+      '<button class="nxBtn" data-nx="settings">⚙️ সেটিংস</button>' +
+      '<div style="margin-top:8px;font-size:13px;color:#e8c9a8">🛒 দোকান: প্লাজায় করিমের দোকানে যাও • ' +
+      (typeof NXDN_phaseName === 'function' ? '🕐 এখন: ' + NXDN_phaseName() : '') + '</div>';
+  }
+  else if(view === 'stats') nxRenderStats(body);
+  else if(view === 'journal') nxRenderJournal(body);
+  else if(view === 'inv') nxRenderInv(body, arg);
+  else if(view === 'saves') nxRenderSaves(body);
+  else if(view === 'settings') nxRenderSettings(body);
+  else if(view === 'dialogue') nxRenderDialogue(body, arg);
+  else if(view === 'shop') nxRenderShop(body, arg);
+  body.querySelectorAll('[data-nx]').forEach(b => b.addEventListener('click', () => {
+    const v = b.getAttribute('data-nx');
+    if(v === 'close') nxClosePanel(); else nxRenderPanel(v);
+  }));
+}
+function nxRenderStats(body){
+  nxSetTitle('👤 ক্যারেক্টার স্ট্যাট');
+  const need = nxXpNext(NX.level);
+  const rows = [
+    ['লেভেল', NX.level], ['XP', NX.xp + ' / ' + need],
+    ['সর্বোচ্চ HP', player.maxHp], ['সর্বোচ্চ MP', player.maxMp],
+    ['সর্বোচ্চ স্ট্যামিনা', Math.round(NX.staminaMax || 100)],
+    ['মুভমেন্ট স্পিড', '+' + Math.round(((NX.speedMul || 1) - 1) * 100) + '%'],
+    ['ডিফেন্স (ড্যামেজ কম)', Math.round((1 - NX.stats.defMul) * 100) + '%'],
+    ['ম্যাজিক ড্যামেজ', '+' + Math.round(((NX.stats.magicMul || 1) - 1) * 100) + '%'],
+    ['গান ড্যামেজ (লেভেল)', '+' + Math.round(((NX.stats.gunMul || 1) - 1) * 100) + '%'],
+    ['আর্মর টিয়ার', NX.armorTier + (NX.armorUpg ? ' (+Lv' + NX.armorUpg + ' আপগ্রেড)' : '')],
+    ['কয়েন', NX.coins + ' 🪙'],
+    ['মোট জম্বি কিল', NX.killsTotal], ['গাড়িতে কিল', NX.vehKills], ['ম্যাজিকে কিল', NX.spellKills],
+    ['আবিষ্কৃত জায়গা', Object.keys(NX.discovered).length + ' / ' + NX_LOCATIONS.length],
+    ['শেষ করা কোয়েস্ট', Object.keys(NX.questDone).length + ' / ' + NX_QUESTS.length],
+  ];
+  body.innerHTML = rows.map(r => '<div class="nxRow"><span class="nm">' + r[0] + '</span><span class="nxPrice">' + r[1] + '</span></div>').join('') +
+    '<button class="nxBtn" data-nx="menu">← মেনু</button>';
+}
+
+/* ---------- dialogue ---------- */
+function nxOpenDialogue(npc){
+  NX.talkNpc = npc;
+  nxOnTalk(npc);
+  nxOpenPanel('dialogue', npc);
+}
+function nxRenderDialogue(body, npc){
+  npc = npc || NX.talkNpc; if(!npc){ nxRenderPanel('menu'); return; }
+  NX.talkNpc = npc;
+  const def = npc.def;
+  nxSetTitle('💬 ' + def.name);
+  const lines = (def.greeting || []).concat(def.info || []);
+  const line = lines[npc.lineIdx % lines.length]; npc.lineIdx++;
+  let html = '<div class="nxDlgLine">“' + line + '”</div>';
+  // quests offered by this NPC
+  const offered = NX_QUESTS.filter(q => q.giverNpcId === def.id);
+  offered.forEach(q => {
+    if(NX.questDone[q.id]) html += '<div class="nxRow"><span class="nm">✅ ' + q.title + '</span><span class="ds">শেষ হয়েছে</span></div>';
+    else if(NX.quests[q.id]) html += '<div class="nxRow"><span class="nm">📜 ' + q.title + '</span><span class="ds">চলছে — ' + NX.quests[q.id].progress + '/' + q.objective.count + '</span></div>';
+    else if(nxQuestAvailable(q)) html += '<div class="nxRow"><span><span class="nm">📜 ' + q.title + '</span><br><span class="ds">' + q.desc + '<br>পুরস্কার: ' + q.reward.xp + ' XP, ' + q.reward.coins + ' 🪙</span></span>' +
+      '<button class="nxBtn small" data-accept="' + q.id + '">কোয়েস্ট নাও</button></div>';
+    else if(q.prereq) html += '<div class="nxRow"><span class="nm">🔒 ' + q.title + '</span><span class="ds">আগের কোয়েস্ট শেষ করো</span></div>';
+  });
+  if(def.role === 'trader') html += '<button class="nxBtn" data-shop="1">🛒 দোকান খোলো (কেনা/বেচা/আপগ্রেড)</button>';
+  if(def.id === 'npc_healer_fatema') html += '<button class="nxBtn" data-heal="1">💚 পুরো হিল — ২০ 🪙</button>';
+  html += '<button class="nxBtn" data-nx="close">বন্ধ করো</button>';
+  body.innerHTML = html;
+  body.querySelectorAll('[data-accept]').forEach(b => b.addEventListener('click', () => { nxAcceptQuest(b.getAttribute('data-accept')); nxRenderDialogue(body, npc); }));
+  const sh = body.querySelector('[data-shop]'); if(sh) sh.addEventListener('click', () => nxRenderPanel('shop'));
+  const hl = body.querySelector('[data-heal]'); if(hl) hl.addEventListener('click', () => {
+    if(NX.coins < 20){ toast('কয়েন কম আছে! 😢', 'হিল করতে ২০ 🪙 লাগবে'); return; }
+    NX.coins -= 20; player.hp = player.maxHp; player.mp = player.maxMp; nxHudDirty = true;
+    toast('💚 পুরো হিল হয়েছে!', 'HP/MP ফুল'); AU.waveClear(); nxRenderDialogue(body, npc);
+  });
+}
+/* ---------- shop ---------- */
+NX.shopTab = 'buy';
+function nxRenderShop(body){
+  nxSetTitle('🛒 করিমের দোকান — ' + NX.coins + ' 🪙');
+  let html = '<div>' +
+    '<button class="nxBtn small" data-tab="buy">কেনো</button>' +
+    '<button class="nxBtn small" data-tab="sell">বেচো</button>' +
+    '<button class="nxBtn small" data-tab="upg">আপগ্রেড</button></div>';
+  if(NX.shopTab === 'buy'){
+    NX_SHOP.forEach(it => {
+      let owned = '';
+      if(it.kind === 'weapon' && NX.owned[it.weaponIdx]) owned = ' ✅ আছে';
+      if(it.kind === 'armor'){ const t = it.id.endsWith('_3') ? 3 : it.id.endsWith('_2') ? 2 : 1; if(NX.armorTier >= t) owned = ' ✅ আছে'; }
+      html += '<div class="nxRow"><span><span class="nm">' + it.name + owned + '</span><br><span class="ds">' + it.desc + '</span></span>' +
+        '<span style="text-align:right"><span class="nxPrice">' + it.price + ' 🪙</span><br>' +
+        '<button class="nxBtn small" data-buy="' + it.id + '"' + (NX.coins < it.price ? ' disabled' : '') + '>কেনো</button></span></div>';
+    });
+    if(NX_SHOP.some(it => NX.coins < it.price)) html += '<div style="font-size:12.5px;color:#ff9a8a">কয়েন কম থাকলে বাটন বন্ধ থাকে — জম্বি মেরে/কোয়েস্ট করে কয়েন জমাও।</div>';
+  } else if(NX.shopTab === 'sell'){
+    const ids = Object.keys(NX.inv).filter(id => { const d = nxItemDef(id); return d && d.sellPrice > 0 && NX.inv[id] > 0; });
+    if(!ids.length) html += '<div class="nxDlgLine">বিক্রির মতো কিছু নেই। জম্বি মারলে দাঁত/জিনিসপত্র পাবা।</div>';
+    ids.forEach(id => {
+      const d = nxItemDef(id);
+      html += '<div class="nxRow"><span><span class="nm">' + d.icon + ' ' + d.name + '</span><br><span class="ds">আছে ×' + NX.inv[id] + ' • একটা ' + d.sellPrice + ' 🪙</span></span>' +
+        '<span><button class="nxBtn small" data-sell="' + id + '">১টা বেচো</button>' +
+        '<button class="nxBtn small" data-sellall="' + id + '">সব বেচো</button></span></div>';
+    });
+  } else {
+    const w = WEAPONS[W.idx];
+    const wc = nxUpgradeCost('weapon'), ac = nxUpgradeCost('armor');
+    html += '<div class="nxRow"><span><span class="nm">⚔️ ' + (w.magic ? 'ম্যাজিক' : w.name) + ' আপগ্রেড</span><br><span class="ds">বর্তমান Lv ' + (NX.weaponUpg[W.idx] || 0) + '/5 — প্রতি Lv-তে +15% ড্যামেজ (শুধু নিজের কেনা অস্ত্রে)</span></span>' +
+      (wc === null ? '<span class="nxPrice">MAX</span>' : '<span style="text-align:right"><span class="nxPrice">' + wc + ' 🪙</span><br><button class="nxBtn small" data-upg="weapon"' + (NX.owned[W.idx] ? '' : ' disabled') + '>আপগ্রেড</button></span>') + '</div>';
+    if(!NX.owned[W.idx]) html += '<div style="font-size:12.5px;color:#ff9a8a">এই অস্ত্রটা এখনো কেনা হয়নি — আগে দোকান থেকে কিনলে আপগ্রেড করা যাবে। (ব্যবহার করা যাবে আগের মতোই)</div>';
+    html += '<div class="nxRow"><span><span class="nm">🛡️ আর্মর আপগ্রেড</span><br><span class="ds">বর্তমান Lv ' + NX.armorUpg + '/5 — ড্যামেজ আরও কম লাগবে</span></span>' +
+      (ac === null ? '<span class="nxPrice">MAX</span>' : '<span style="text-align:right"><span class="nxPrice">' + ac + ' 🪙</span><br><button class="nxBtn small" data-upg="armor">আপগ্রেড</button></span>') + '</div>';
+  }
+  html += '<button class="nxBtn" data-nx="close">বন্ধ করো</button>';
+  body.innerHTML = html;
+  body.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { NX.shopTab = b.getAttribute('data-tab'); nxRenderShop(body); }));
+  body.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => { nxShopBuy(b.getAttribute('data-buy')); nxRenderShop(body); }));
+  body.querySelectorAll('[data-sell]').forEach(b => b.addEventListener('click', () => { nxSellItem(b.getAttribute('data-sell'), false); nxRenderShop(body); }));
+  body.querySelectorAll('[data-sellall]').forEach(b => b.addEventListener('click', () => { nxSellItem(b.getAttribute('data-sellall'), true); nxRenderShop(body); }));
+  body.querySelectorAll('[data-upg]').forEach(b => b.addEventListener('click', () => { nxUpgrade(b.getAttribute('data-upg')); nxRenderShop(body); }));
+  const cl = body.querySelector('[data-nx="close"]'); if(cl) cl.addEventListener('click', () => nxClosePanel());
+}
+/* ---------- quest journal ---------- */
+function nxRenderJournal(body){
+  nxSetTitle('📜 কোয়েস্ট জার্নাল');
+  const catName = { main:'⭐ প্রধান', side:'🌿 পাশের', exploration:'🗺️ অন্বেষণ', elimination:'💀 শিকার', collection:'📦 সংগ্রহ', special:'🔥 বিশেষ' };
+  let html = '';
+  const active = Object.keys(NX.quests);
+  if(active.length){
+    html += '<div style="font-weight:900;color:#ffd76a;margin:4px 0">চলমান কোয়েস্ট</div>';
+    active.forEach(id => { const q = nxQuestDef(id);
+      html += '<div class="nxRow"><span><span class="nxTag">' + (catName[q.category] || q.category) + '</span><span class="nm">' + q.title + '</span><br><span class="ds">' + q.desc + '<br>অগ্রগতি: ' + NX.quests[id].progress + '/' + q.objective.count + ' • পুরস্কার: ' + q.reward.xp + ' XP, ' + q.reward.coins + ' 🪙</span></span>' +
+      '<button class="nxBtn small" data-track="' + id + '">' + (NX.activeQuestId === id ? '📌 ট্র্যাক হচ্ছে' : 'ট্র্যাক করো') + '</button></div>';
+    });
+  }
+  const avail = NX_QUESTS.filter(q => nxQuestAvailable(q));
+  if(avail.length){
+    html += '<div style="font-weight:900;color:#ffd76a;margin:10px 0 4px">পাওয়া যাচ্ছে</div>';
+    avail.forEach(q => { const giver = q.giverNpcId ? (NX_NPC_DEFS.find(n => n.id === q.giverNpcId) || {}).name : 'অটো';
+      html += '<div class="nxRow"><span><span class="nxTag">' + (catName[q.category] || q.category) + '</span><span class="nm">' + q.title + '</span><br><span class="ds">' + q.desc + '<br>দাতা: ' + giver + ' • পুরস্কার: ' + q.reward.xp + ' XP, ' + q.reward.coins + ' 🪙</span></span>' +
+      '<button class="nxBtn small" data-accept="' + q.id + '">নাও</button></div>';
+    });
+  }
+  const done = Object.keys(NX.questDone);
+  if(done.length){
+    html += '<div style="font-weight:900;color:#9be15d;margin:10px 0 4px">শেষ করা (' + done.length + ')</div>';
+    done.forEach(id => { const q = nxQuestDef(id); if(q) html += '<div class="nxRow"><span class="nm">✅ ' + q.title + '</span></div>'; });
+  }
+  if(!active.length && !avail.length && !done.length) html += '<div class="nxDlgLine">এখনো কোনো কোয়েস্ট নেই।</div>';
+  html += '<button class="nxBtn" data-nx="menu">← মেনু</button>';
+  body.innerHTML = html;
+  body.querySelectorAll('[data-accept]').forEach(b => b.addEventListener('click', () => { nxAcceptQuest(b.getAttribute('data-accept')); nxRenderJournal(body); }));
+  body.querySelectorAll('[data-track]').forEach(b => b.addEventListener('click', () => { NX.activeQuestId = b.getAttribute('data-track'); nxHudDirty = true; nxRenderJournal(body); }));
+  const bk = body.querySelector('[data-nx="menu"]'); if(bk) bk.addEventListener('click', () => nxRenderPanel('menu'));
+}
+/* ---------- backpack / inventory ---------- */
+NX.invSort = 'category';
+function nxRenderInv(body, sortMode){
+  nxSetTitle('🎒 ব্যাকপ্যাক');
+  if(sortMode) NX.invSort = sortMode;
+  let ids = Object.keys(NX.inv).filter(id => NX.inv[id] > 0);
+  const catOrder = { consumable: 0, armor: 1, material: 2, quest: 3 };
+  ids.sort((a, b) => {
+    const da = nxItemDef(a) || {}, db = nxItemDef(b) || {};
+    if(NX.invSort === 'name') return (da.name || a).localeCompare(db.name || b);
+    if(NX.invSort === 'count') return NX.inv[b] - NX.inv[a];
+    return (catOrder[da.category] ?? 9) - (catOrder[db.category] ?? 9) || (da.name || '').localeCompare(db.name || '');
+  });
+  let html = '<div>সাজাও: <button class="nxBtn small" data-sort="category">ধরন অনুযায়ী</button>' +
+    '<button class="nxBtn small" data-sort="name">নাম</button><button class="nxBtn small" data-sort="count">সংখ্যা</button></div>';
+  html += '<div class="nxRow"><span class="nm">🦺 পরা আর্মর</span><span class="nxPrice">' + (NX.armorTier ? ('টিয়ার ' + NX.armorTier) : 'নেই') + '</span></div>';
+  html += '<div class="nxRow"><span class="nm">⚔️ হাতে অস্ত্র</span><span class="nxPrice">' + WEAPONS[W.idx].name + (NX.weaponUpg[W.idx] ? ' Lv' + NX.weaponUpg[W.idx] : '') + '</span></div>';
+  if(!ids.length) html += '<div class="nxDlgLine">ব্যাগ খালি। জম্বি মারলে আর ট্রেজার খুঁজলে জিনিস পাবা।</div>';
+  ids.forEach(id => {
+    const d = nxItemDef(id); if(!d) return;
+    const usable = d.effect && d.effect.type !== 'none';
+    html += '<div class="nxRow"><span><span class="nm">' + d.icon + ' ' + d.name + ' ×' + NX.inv[id] + '</span><br><span class="ds">' + d.desc + (d.sellPrice ? ' • বিক্রি: ' + d.sellPrice + ' 🪙' : '') + '</span></span>' +
+      '<span>' + (usable ? '<button class="nxBtn small" data-use="' + id + '">ব্যবহার</button>' : '') +
+      (d.sellPrice ? '<button class="nxBtn small" data-isell="' + id + '">বেচো</button>' : '') +
+      '<button class="nxBtn small" data-drop="' + id + '">ফেলো</button></span></div>';
+  });
+  html += '<button class="nxBtn" data-nx="menu">← মেনু</button>';
+  body.innerHTML = html;
+  body.querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => nxRenderInv(body, b.getAttribute('data-sort'))));
+  body.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', () => { nxUseItem(b.getAttribute('data-use')); nxRenderInv(body); }));
+  body.querySelectorAll('[data-isell]').forEach(b => b.addEventListener('click', () => { nxSellItem(b.getAttribute('data-isell'), false); nxRenderInv(body); }));
+  body.querySelectorAll('[data-drop]').forEach(b => b.addEventListener('click', () => { const id = b.getAttribute('data-drop'); if(nxInvRemove(id, 1)) toast('ফেলে দিয়েছো', (nxItemDef(id) || {}).name || id); nxRenderInv(body); }));
+  const bk = body.querySelector('[data-nx="menu"]'); if(bk) bk.addEventListener('click', () => nxRenderPanel('menu'));
+}
+/* ---------- save slots ---------- */
+function nxRenderSaves(body){
+  nxSetTitle('💾 সেভ স্লট');
+  let html = '<div style="font-size:13px;color:#e8c9a8;margin-bottom:6px">অটো-সেভ আগের মতোই চলবে (Continue)। স্লটে সেভ করলে লেভেল/কয়েন/কোয়েস্টসহ পুরো অগ্রগতি থাকে।</div>';
+  [1, 2, 3].forEach(n => {
+    const info = nxSlotInfo(n);
+    html += '<div class="nxRow"><span><span class="nm">স্লট ' + n + '</span><br><span class="ds">' +
+      (info ? ('Lv ' + info.level + ' • Wave ' + info.wave + ' • ' + info.coins + ' 🪙 • ' + info.date) : 'খালি') + '</span></span>' +
+      '<span><button class="nxBtn small" data-ssave="' + n + '">সেভ</button>' +
+      (info ? '<button class="nxBtn small" data-sload="' + n + '">লোড</button><button class="nxBtn small" data-sdel="' + n + '">মুছো</button>' : '') + '</span></div>';
+  });
+  html += '<button class="nxBtn" data-nx="menu">← মেনু</button>';
+  body.innerHTML = html;
+  body.querySelectorAll('[data-ssave]').forEach(b => b.addEventListener('click', () => { nxSaveToSlot(+b.getAttribute('data-ssave')); nxRenderSaves(body); }));
+  body.querySelectorAll('[data-sload]').forEach(b => b.addEventListener('click', () => { if(nxLoadFromSlot(+b.getAttribute('data-sload'))) { nxClosePanel(); } }));
+  body.querySelectorAll('[data-sdel]').forEach(b => b.addEventListener('click', () => {
+    if(b.getAttribute('data-arm') === '1'){ nxDeleteSlot(+b.getAttribute('data-sdel')); nxRenderSaves(body); }
+    else { b.setAttribute('data-arm', '1'); b.textContent = 'নিশ্চিত?'; setTimeout(() => { b.removeAttribute('data-arm'); b.textContent = 'মুছো'; }, 3000); }
+  }));
+  const bk = body.querySelector('[data-nx="menu"]'); if(bk) bk.addEventListener('click', () => nxRenderPanel('menu'));
+}
+/* ---------- settings ---------- */
+function nxRenderSettings(body){
+  nxSetTitle('⚙️ সেটিংস');
+  if(typeof NXSET_buildPanelHTML === 'function'){
+    body.innerHTML = '<div id="nxSetWrap">' + NXSET_buildPanelHTML() + '</div>' +
+      '<div class="nxRow"><span class="nm">🌗 দিন-রাত সাইকেল</span><span><button class="nxBtn small" id="nxDnToggle">' + ((typeof NXDN !== 'undefined' && NXDN.paused) ? 'চালু করো' : 'থামাও') + '</button></span></div>' +
+      '<button class="nxBtn" data-nx="menu">← মেনু</button>';
+    if(typeof NXSET_bindPanel === 'function') NXSET_bindPanel(body);
+    const t = $('nxDnToggle');
+    if(t) t.addEventListener('click', () => { NXDN.paused = !NXDN.paused; t.textContent = NXDN.paused ? 'চালু করো' : 'থামাও'; });
+  } else {
+    body.innerHTML = '<div class="nxDlgLine">সেটিংস মডিউল পাওয়া যায়নি।</div><button class="nxBtn" data-nx="menu">← মেনু</button>';
+  }
+  const bk = body.querySelector('[data-nx="menu"]'); if(bk) bk.addEventListener('click', () => nxRenderPanel('menu'));
+}
+
+/* ================= NEXUS PHASE 2: SAVE SLOTS & PROFILE ================= */
+function nxProfileData(){
+  return {
+    level: NX.level, xp: NX.xp, coins: NX.coins,
+    inv: Object.assign({}, NX.inv), armorTier: NX.armorTier, armorUpg: NX.armorUpg,
+    weaponUpg: Object.assign({}, NX.weaponUpg), owned: Object.assign({}, NX.owned),
+    quests: JSON.parse(JSON.stringify(NX.quests)), questDone: Object.assign({}, NX.questDone),
+    discovered: Object.assign({}, NX.discovered),
+    killsTotal: NX.killsTotal, vehKills: NX.vehKills, spellKills: NX.spellKills,
+    maxWave: NX.maxWave, glooUsed: NX.glooUsed, activeQuestId: NX.activeQuestId,
+  };
+}
+function nxLoadProfile(p){
+  if(!p) return;
+  NX.level = p.level || 1; NX.xp = p.xp || 0; NX.coins = (p.coins != null ? p.coins : 250);
+  NX.inv = p.inv || {}; NX.armorTier = p.armorTier || 0; NX.armorUpg = p.armorUpg || 0;
+  NX.weaponUpg = p.weaponUpg || {}; NX.owned = p.owned || { 0: true, 1: true };
+  NX.quests = p.quests || {}; NX.questDone = p.questDone || {};
+  NX.discovered = p.discovered || {};
+  NX.killsTotal = p.killsTotal || 0; NX.vehKills = p.vehKills || 0; NX.spellKills = p.spellKills || 0;
+  NX.maxWave = p.maxWave || 0; NX.glooUsed = p.glooUsed || 0;
+  NX.activeQuestId = p.activeQuestId || (Object.keys(NX.quests)[0] || null);
+  nxDeriveStats();
+  player.hp = Math.min(player.hp, player.maxHp);
+  player.mp = Math.min(player.mp, player.maxMp);
+  nxHudDirty = true;
+}
+function nxSaveProfile(){ try{ localStorage.setItem('zmwProfileV1', JSON.stringify(nxProfileData())); }catch(e){} }
+function nxSnapshot(){
+  return {
+    wave: G.wave, score: G.score, kills: G.kills,
+    hp: Math.round(player.hp), mp: Math.round(player.mp), bolt: G.boltUnlocked,
+    pos: [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1)],
+    wpn: W.idx, gloo: GLOO.charges, ts: Date.now(), nx: nxProfileData(),
+  };
+}
+function nxWriteSlot(n){ try{ localStorage.setItem('zmwSlot' + n, JSON.stringify(nxSnapshot())); }catch(e){} }
+function nxSlotRaw(n){ try{ const s = localStorage.getItem('zmwSlot' + n); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
+function nxSlotInfo(n){
+  const d = nxSlotRaw(n); if(!d) return null;
+  let date = '';
+  try{ if(d.ts) date = new Date(d.ts).toLocaleString(); }catch(e){}
+  return { slot: n, level: d.nx ? (d.nx.level || 1) : 1, wave: d.wave || 1, coins: d.nx ? (d.nx.coins || 0) : 0, date };
+}
+function nxSaveToSlot(n){
+  NX.slot = n;
+  if(G.state === 'playing' || G.state === 'paused'){ nxWriteSlot(n); toast('💾 সেভ হয়েছে', 'স্লট ' + n); }
+  else { const sv = loadSave(); if(sv){ sv.nx = nxProfileData(); try{ localStorage.setItem('zmwSlot' + n, JSON.stringify(sv)); }catch(e){} toast('💾 সেভ হয়েছে', 'স্লট ' + n); } }
+  nxSaveProfile();
+}
+function nxLoadFromSlot(n){
+  const d = nxSlotRaw(n); if(!d) return false;
+  if(typeof BR !== 'undefined' && BR.active){ toast('BR ম্যাচ চলছে!', 'ম্যাচ শেষ করে লোড করো'); return false; }
+  NX.slot = n;
+  NX.pendingProfile = d.nx || null;
+  if(G.state === 'menu' || G.state === 'over'){
+    RESTORE = d; CONTINUE_NEXT = true;
+    $('overScreen').classList.add('hidden');
+    startGame();
+  } else {
+    RESTORE = d;
+    applyRestore();
+  }
+  return true;
+}
+function nxDeleteSlot(n){ try{ localStorage.removeItem('zmwSlot' + n); }catch(e){} if(NX.slot === n) NX.slot = 0; }
+/* applyRestore: after the v2 restore, load the slot's NX profile */
+const __applyRestoreNX = applyRestore;
+applyRestore = function(){
+  __applyRestoreNX();
+  if(NX.pendingProfile){ nxLoadProfile(NX.pendingProfile); NX.pendingProfile = null; nxSaveProfile(); }
+};
+/* saveGame: also persist profile + active slot */
+const __saveGameNX = saveGame;
+saveGame = function(){
+  __saveGameNX();
+  if(!BR.active && (G.state === 'playing' || G.state === 'paused')){
+    nxSaveProfile();
+    if(NX.slot > 0) nxWriteSlot(NX.slot);
+  }
+};
+
+/* ================= NEXUS PHASE 2: GAMEPLAY HOOKS ================= */
+NX.lastSpellT = -9;
+const __castBoltNX = castBolt;
+castBolt = function(){ NX.lastSpellT = G.time; __castBoltNX(); };
+const __explodeNX = explode;
+explode = function(x, y, z){ NX.lastSpellT = G.time; __explodeNX(x, y, z); };
+/* damage scaling: gun/magic upgrades + level (vehicle 999 and BR bot damage untouched) */
+const __dmgZNX = damageZombie;
+damageZombie = function(z, dmg, runover){
+  if(!runover && dmg < 900){
+    let mul = NX.stats.gunMul || 1;
+    if(G.time - NX.lastSpellT < 0.35) mul = NX.stats.magicMul || 1;
+    else if(W.idx > 0 && NX.owned[W.idx]) mul *= 1 + 0.15 * (NX.weaponUpg[W.idx] || 0);
+    dmg = dmg * mul;
+  }
+  __dmgZNX(z, dmg, runover);
+};
+/* defense: armor + level reduce incoming damage */
+const __dmgPNX = damagePlayer;
+damagePlayer = function(d){ __dmgPNX(d * (NX.stats.defMul || 1)); };
+/* kills -> XP / coins / counters / drops */
+const __killZNX = killZombie;
+killZombie = function(z, runover){
+  const was = z.dying > 0;
+  __killZNX(z, runover);
+  if(!was && z.dying > 0 && !BR.active){
+    NX.killsTotal++;
+    const spell = (G.time - NX.lastSpellT < 0.6);
+    if(runover) NX.vehKills++; else if(spell) NX.spellKills++;
+    nxAddXP(runover ? 8 : (spell ? 12 : 10));
+    nxAddCoins(randi(5, 11));
+    nxZombieDrop();
+    nxCheckQuests();
+    nxHudDirty = true;
+  }
+};
+/* wave clear -> XP/coin bonus + treasure respawn */
+const __wcNX = waveCleared;
+waveCleared = function(){
+  __wcNX();
+  if(!BR.active){
+    nxAddXP(40 + 10 * G.wave);
+    nxAddCoins(30);
+    nxRespawnTreasures();
+    nxCheckQuests();
+    nxSaveProfile();
+  }
+};
+const __swNX = startWave;
+startWave = function(n){ __swNX(n); if(n > NX.maxWave) NX.maxWave = n; nxCheckQuests(); };
+/* gloo usage counter */
+const __pgNX = placeGloo;
+placeGloo = function(){ const b = GLOO.charges; __pgNX(); if(GLOO.charges < b) NX.glooUsed++; };
+/* night spawns are a bit faster (day/night flavour, small + safe) */
+const __spNX = spawnZombie;
+spawnZombie = function(){
+  const before = zombies.map(z => z.active);
+  const r = __spNX();
+  if(r && typeof NXDN_isNight === 'function' && NXDN_isNight()){
+    for(let i = 0; i < zombies.length; i++){
+      if(zombies[i].active && !before[i]){ zombies[i].speed *= 1.12; if(zombies[i].baseSpeed) zombies[i].baseSpeed *= 1.12; }
+    }
+  }
+  return r;
+};
+/* BR: bot kills + placement -> profile XP/coins + BR trial quest */
+const __dmgBotNX = damageBot;
+damageBot = function(b, dmg, byPlayer, silent){
+  const was = b.dying > 0;
+  __dmgBotNX(b, dmg, byPlayer, silent);
+  if(!was && b.dying > 0 && byPlayer){ nxAddXP(15); nxAddCoins(10); }
+};
+const __endBRNX = endBR;
+endBR = function(win){
+  __endBRNX(win);
+  const top5 = win || BR.alive <= 4;
+  if(win){ nxAddXP(200); nxAddCoins(150); toast('🏆 BR জয়!', '+200 XP, +150 🪙'); }
+  else if(top5){ nxAddXP(100); nxAddCoins(60); }
+  if(top5){ for(const id in NX.quests){ const q = nxQuestDef(id); if(q && q.objective.type === 'brTop5') NX.quests[id].brDone = true; } }
+  nxCheckQuests();
+  nxSaveProfile();
+};
+/* control sensitivity (joystick/keys) via moveInput wrap */
+const __miNX = moveInput;
+moveInput = function(){
+  const r = __miNX();
+  if(typeof NXSET !== 'undefined' && NXSET.ctrlSens && NXSET.ctrlSens !== 1){
+    r.x = clamp(r.x * NXSET.ctrlSens, -1, 1);
+    r.y = clamp(r.y * NXSET.ctrlSens, -1, 1);
+  }
+  return r;
+};
+/* audio settings applied whenever audio (re)initialises */
+const __auInitNX = AU.init;
+AU.init = function(){ __auInitNX.call(AU); if(typeof NXSET_applyAudio === 'function') NXSET_applyAudio(); };
+/* FPS cap: gate renderer.render */
+if(typeof NXSET_fpsAllow === 'function'){
+  const __renderNX = renderer.render.bind(renderer);
+  renderer.render = function(s, c){ if(!NXSET_fpsAllow(performance.now())) return; __renderNX(s, c); };
+}
+
+/* ================= NEXUS PHASE 2: PER-FRAME ================= */
+let nxPromptTimer = 0, nxPromptFor = null, nxQuestTimer = 0;
+let nxCamPrevYaw = null, nxCamPrevPitch = null, nxPrevStamina = 100, nxPrevPos = null;
+let nxSkyDome = null, nxWasNight = false, nxSkyInit = false;
+let nxBtnScaleSeen = null, nxBtnOpSeen = null;
+function nxSkyRepaint(){
+  if(typeof NXDN_skyColors !== 'function') return;
+  if(!nxSkyDome){
+    scene.traverse(o => { if(!nxSkyDome && o.isMesh && o.geometry && o.geometry.parameters && o.geometry.parameters.radius === 640) nxSkyDome = o; });
+    if(!nxSkyDome) return;
+  }
+  const tex = nxSkyDome.material.map;
+  if(!tex || !tex.image || !tex.image.getContext) return;
+  const cv = tex.image, ctx = cv.getContext('2d');
+  const cols = NXDN_skyColors();
+  const gr = ctx.createLinearGradient(0, 0, 0, cv.height);
+  gr.addColorStop(0, cols.top); gr.addColorStop(0.55, cols.fog); gr.addColorStop(1, cols.bottom);
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, cv.width, cv.height);
+  tex.needsUpdate = true;
+}
+function nxApplyBtnSettings(){
+  if(typeof NXSET === 'undefined') return;
+  document.documentElement.style.setProperty('--nxbtns', NXSET.btnScale);
+  document.documentElement.style.setProperty('--nxbtno', NXSET.btnOpacity);
+  nxBtnScaleSeen = NXSET.btnScale; nxBtnOpSeen = NXSET.btnOpacity;
+}
+function nxPromptPass(dt){
+  nxPromptTimer -= dt; if(nxPromptTimer > 0) return; nxPromptTimer = 0.12;
+  if(NX.uiOpen || G.state !== 'playing' || G.mode !== 'foot' || BR.active){ nxPromptFor = null; return; }
+  const npc = nxNearestNPC(3.4);
+  const want = npc ? npc.def.id : null;
+  if(want !== nxPromptFor){
+    nxPromptFor = want;
+    if(npc) setPrompt('💬 কথা বলো — ' + npc.def.name.split('(')[0].trim(), () => { nxOpenDialogue(npc); });
+  } else if(npc){
+    // keep our prompt on top (v2 updatePrompt may have replaced it with the house switch prompt)
+    if(!currentPrompt || $('promptBtn').textContent.indexOf('কথা বলো') < 0)
+      setPrompt('💬 কথা বলো — ' + npc.def.name.split('(')[0].trim(), () => { nxOpenDialogue(npc); });
+  }
+}
+function nxUpdate(dt){
+  /* day / night */
+  if(typeof NXDN_update === 'function' && !BR.active){
+    NXDN_update(dt);
+    if(NXDN.skyDirty || !nxSkyInit){ NXDN.skyDirty = false; nxSkyInit = true; nxSkyRepaint(); }
+    const night = (typeof NXDN_isNight === 'function') && NXDN_isNight();
+    if(night && !nxWasNight) toast('🌙 রাত হয়েছে', 'জম্বিরা এখন আরও আক্রমণাত্মক!');
+    nxWasNight = night;
+  }
+  /* speed boost timer + level speed: apply as extra forward displacement */
+  if(NX.speedBoostT > 0) NX.speedBoostT -= dt;
+  const speedMul = (NX.speedMul || 1) * (NX.speedBoostT > 0 ? NX.speedBoostMul : 1);
+  if(G.mode === 'foot' && player.speedNow > 0 && speedMul !== 1 && nxPrevPos){
+    const extra = player.speedNow * (speedMul - 1) * dt;
+    player.pos.x += Math.sin(player.heading) * extra;
+    player.pos.z += Math.cos(player.heading) * extra;
+    collide(player.pos, 0.55);
+    player.pos.y = heightAt(player.pos.x, player.pos.z) + (player.jumpY || 0);
+    hero.group.position.copy(player.pos);
+  }
+  nxPrevPos = nxPrevPos || new THREE.Vector3();
+  nxPrevPos.copy(player.pos);
+  /* stamina efficiency: higher staminaMax refunds part of the drain (effective stamina) */
+  if(NX.staminaMax > 100 && player.stamina < nxPrevStamina){
+    player.stamina += (nxPrevStamina - player.stamina) * (1 - 100 / NX.staminaMax);
+  }
+  nxPrevStamina = player.stamina;
+  /* camera sensitivity: scale this frame's look delta */
+  if(typeof NXSET !== 'undefined' && NXSET.camSens && NXSET.camSens !== 1 && !NX.uiOpen){
+    if(nxCamPrevYaw !== null){
+      camCtl.yaw = nxCamPrevYaw + (camCtl.yaw - nxCamPrevYaw) * NXSET.camSens;
+      camCtl.pitch = clamp(nxCamPrevPitch + (camCtl.pitch - nxCamPrevPitch) * NXSET.camSens, 0.04, 1.15);
+    }
+  }
+  nxCamPrevYaw = camCtl.yaw; nxCamPrevPitch = camCtl.pitch;
+  /* settings live-apply (button scale/opacity changed in panel) */
+  if(typeof NXSET !== 'undefined' && (NXSET.btnScale !== nxBtnScaleSeen || NXSET.btnOpacity !== nxBtnOpSeen)) nxApplyBtnSettings();
+  /* NPC idle animation + face the player when close */
+  for(const n of NX_NPCS){
+    n.group.position.y = heightAt(n.def.x, n.def.z) + Math.abs(Math.sin(G.time * 1.6 + n.phase)) * 0.045;
+    const d = Math.hypot(player.pos.x - n.group.position.x, player.pos.z - n.group.position.z);
+    if(d < 9 && !BR.active){
+      const target = Math.atan2(player.pos.x - n.group.position.x, player.pos.z - n.group.position.z);
+      n.group.rotation.y = angLerp(n.group.rotation.y, target, 4 * dt);
+    }
+  }
+  /* treasure bobbing */
+  for(const t of NX_TREASURES){
+    if(!t.active) continue;
+    t.group.position.y = heightAt(t.x, t.z) + 0.8 + Math.sin(G.time * 2.2 + t.phase) * 0.15;
+    t.group.rotation.y += dt * 1.2;
+  }
+  if(nxFloatTimer > 0){ nxFloatTimer -= dt; if(nxFloatTimer <= 0){ const el = $('nxFloat'); if(el) el.style.opacity = 0; } }
+  nxPromptPass(dt);
+  nxCheckDiscovery(dt);
+  nxQuestTimer -= dt;
+  if(nxQuestTimer <= 0){ nxQuestTimer = 0.5; nxCheckQuests(); }
+  nxRefreshHUD();
+}
+const __myUpdateNX = myUpdate;
+myUpdate = function(dt){ __myUpdateNX(dt); if(!NX.uiOpen) nxUpdate(dt); };
+/* opening any NX panel clears the world prompt */
+const __nxOpenPanelOrig = nxOpenPanel;
+nxOpenPanel = function(view, arg){ setPrompt(null); __nxOpenPanelOrig(view, arg); };
+
+/* ================= NEXUS PHASE 2: BOOT ================= */
+(function nxBoot(){
+  let hadProfile = false;
+  if(typeof NXSET_load === 'function'){ NXSET_load(); NXSET_applyGfx();
+    try{ if(!localStorage.getItem('zmwSettingsV1')) NXSET_save(); }catch(e){} }
+  try{
+    const p = localStorage.getItem('zmwProfileV1');
+    if(p){ nxLoadProfile(JSON.parse(p)); hadProfile = true; }
+  }catch(e){}
+  nxDeriveStats();
+  /* migration: an existing v2 player's legacy save becomes Slot 1 (never wiped) */
+  try{
+    const legacy = loadSave();
+    if(legacy && !localStorage.getItem('zmwSlot1') && !hadProfile){
+      legacy.nx = nxProfileData();
+      localStorage.setItem('zmwSlot1', JSON.stringify(legacy));
+    }
+  }catch(e){}
+  if(!hadProfile){
+    // starter quests auto-accepted for a new profile
+    nxAcceptQuest('q_main_first_blood');
+    nxAcceptQuest('q_side_healer_talk');
+  }
+  nxApplyBtnSettings();
+  nxHudDirty = true;
+})();
+
+/* ================= NEXUS PHASE 2: DEBUG / QA HANDLE ================= */
+window.ZMW2 = {
+  version: 'nexus-phase2',
+  NX,
+  state: () => ({ level: NX.level, xp: NX.xp, xpNext: nxXpNext(NX.level), coins: NX.coins,
+    armorTier: NX.armorTier, kills: NX.killsTotal, vehKills: NX.vehKills, spellKills: NX.spellKills,
+    maxHp: player.maxHp, maxMp: player.maxMp, defMul: NX.stats.defMul,
+    activeQuests: Object.keys(NX.quests), doneQuests: Object.keys(NX.questDone),
+    discovered: Object.keys(NX.discovered), slot: NX.slot }),
+  addXP: n => { nxAddXP(n); return NX.level; },
+  level: () => NX.level,
+  coins: () => NX.coins,
+  addCoins: n => { nxAddCoins(n); return NX.coins; },
+  quests: () => NX_QUESTS.map(q => ({ id: q.id, category: q.category,
+    state: NX.questDone[q.id] ? 'done' : (NX.quests[q.id] ? 'active' : (nxQuestAvailable(q) ? 'available' : 'locked')),
+    progress: NX.quests[q.id] ? nxQuestProgress(q) : 0, count: q.objective.count })),
+  acceptQuest: id => nxAcceptQuest(id),
+  questProgress: id => { const q = nxQuestDef(id); if(!q) return -1; return NX.questDone[id] ? q.objective.count : (NX.quests[id] ? nxQuestProgress(q) : 0); },
+  npcs: () => NX_NPCS.map(n => ({ id: n.def.id, name: n.def.name, role: n.def.role, x: n.def.x, z: n.def.z })),
+  talk: id => { const n = NX_NPCS.find(x => x.def.id === id); if(!n) return false; nxOpenDialogue(n); return true; },
+  closePanel: () => { nxClosePanel(); return true; },
+  shopBuy: id => nxShopBuy(id),
+  shopList: () => NX_SHOP.map(s => ({ id: s.id, price: s.price, kind: s.kind })),
+  dnDebug: () => ({ t: (typeof NXDN !== 'undefined' ? NXDN.t : -1), hemiI: hemi.intensity, sunI: sunLight.intensity,
+    fog: scene.fog.color.getHexString(), sky: (typeof NXDN !== 'undefined' ? NXDN.sky : null), night: (typeof NXDN_isNight === 'function' ? NXDN_isNight() : null) }),
+  openShop: () => { nxOpenPanel('shop'); return true; },
+  inv: () => Object.keys(NX.inv).map(id => ({ id, count: NX.inv[id] })),
+  giveItem: (id, n) => { nxInvAdd(id, n || 1); return NX.inv[id] || 0; },
+  useItem: id => nxUseItem(id),
+  sellItem: id => nxSellItem(id, false),
+  dropItem: id => nxInvRemove(id, 1),
+  upgrade: kind => nxUpgrade(kind),
+  saveSlots: () => [1, 2, 3].map(n => nxSlotInfo(n) || { slot: n, empty: true }),
+  saveTo: n => { nxSaveToSlot(n); return !!nxSlotRaw(n); },
+  loadFrom: n => nxLoadFromSlot(n),
+  deleteSlot: n => { nxDeleteSlot(n); return !nxSlotRaw(n); },
+  settings: () => (typeof NXSET !== 'undefined' ? NXSET : {}),
+  setSetting: (k, v) => { if(typeof NXSET === 'undefined') return false; NXSET[k] = v; NXSET_save(); NXSET_applyAudio(); NXSET_applyGfx(); nxApplyBtnSettings(); return true; },
+  timeOfDay: () => (typeof NXDN !== 'undefined' ? NXDN.t : -1),
+  setTime: t => { if(typeof NXDN_setTime === 'function'){ NXDN_setTime(t); nxSkyRepaint(); } return (typeof NXDN !== 'undefined' ? NXDN.t : -1); },
+  phase: () => (typeof NXDN_phaseName === 'function' ? NXDN_phaseName() : ''),
+  isNight: () => (typeof NXDN_isNight === 'function' ? NXDN_isNight() : false),
+  discovered: () => Object.keys(NX.discovered),
+  profile: () => nxProfileData(),
+};
+
+
 </script>
 </body>
 </html>
